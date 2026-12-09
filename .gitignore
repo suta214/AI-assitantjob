@@ -1,0 +1,50 @@
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+vendor/
+.venv/
+venv/
+__pycache__/
+
+# Build and coverage artifacts
+dist/
+build/
+target/
+out/
+coverage/
+.angular/
+
+# Logs and temporary files
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.swp
+*.swo
+
+# IDE and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local data and backups
+backups/
+*.dump
+*.sql
+
+# Outils IDE locaux (Copilot App Modernization)
+.github/modernize/
+
+# Donnees applicatives locales (documents deposes, stockage)
+data/
+backend/data/
+
+# Les migrations Flyway font partie du code source
+!backend/src/main/resources/db/migration/*.sql

@@ -1,0 +1,51 @@
+<a class="skip-link" href="#main">Aller au contenu principal</a>
+<header class="topbar">
+  <button
+    type="button"
+    class="menu-btn"
+    (click)="toggleMenu()"
+    [attr.aria-expanded]="menuOpen()"
+    aria-controls="main-nav"
+  >
+    <span aria-hidden="true">☰</span>
+    <span class="visually-hidden">Menu principal</span>
+  </button>
+  <a routerLink="/dashboard" class="brand">JobAgent <span>AI</span></a>
+  <span class="spacer"></span>
+  <a
+    routerLink="/notifications"
+    class="bell"
+    [attr.aria-label]="'Notifications, ' + notifications.unreadCount() + ' non lue(s)'"
+  >
+    <span aria-hidden="true">🔔</span>
+    @if (notifications.unreadCount() > 0) {
+      <span class="bell-count" aria-hidden="true">{{ notifications.unreadCount() > 99 ? '99+' : notifications.unreadCount() }}</span>
+    }
+  </a>
+  <span class="user-name">{{ store.user()?.fullName }}</span>
+  <button type="button" class="logout" (click)="logout()">Déconnexion</button>
+</header>
+
+<div class="layout">
+  <nav id="main-nav" class="sidebar" [class.open]="menuOpen()" aria-label="Navigation principale">
+    <ul>
+      @for (item of nav; track item.path) {
+        <li>
+          <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+            <span class="nav-icon" aria-hidden="true">{{ item.icon }}</span>{{ item.label }}
+          </a>
+        </li>
+      }
+      @if (store.isAdmin()) {
+        <li>
+          <a routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page">
+            <span class="nav-icon" aria-hidden="true">★</span>Administration
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+  <main id="main" tabindex="-1" class="content">
+    <router-outlet />
+  </main>
+</div>

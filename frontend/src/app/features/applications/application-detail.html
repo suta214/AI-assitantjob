@@ -1,0 +1,349 @@
+<div class="page">
+  <p><a routerLink="/applications">‹ Retour aux candidatures</a></p>
+  <div aria-live="polite" role="status" class="visually-hidden">{{ liveStatus() }}</div>
+
+  @if (app(); as a) {
+    <div class="page-header">
+      <div>
+        <h1>{{ a.jobTitle }}</h1>
+        <p class="muted">
+          {{ a.company }} · {{ country(a.country) }} ·
+          <a [routerLink]="['/jobs', a.jobId]">Voir l'offre</a>
+        </p>
+      </div>
+      <div class="row">
+        <app-score-badge [score]="a.score" [decision]="a.job.decision" />
+        <app-status-badge [status]="a.status" />
+        @if (a.followUpDue && a.status !== 'REJECTED') {
+          <span class="badge badge-warning">Relance à faire</span>
+        }
+      </div>
+    </div>
+
+    <!-- États transitoires -->
+    @if (a.status === 'GENERATING') {
+      <div class="alert alert-info" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <strong>Génération en cours.</strong> L'IA rédige votre dossier à partir des éléments confirmés de votre profil.
+        Cette page s'actualise automatiquement toutes les 2 secondes.
+      </div>
+    }
+    @if (a.status === 'SENDING') {
+      <div class="alert alert-info" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span> <strong>Envoi en cours…</strong>
+      </div>
+    }
+    @if (a.status === 'TO_VERIFY') {
+      <section class="alert alert-warning" aria-labelledby="verify-title">
+        <h2 id="verify-title">Envoi à vérifier</h2>
+        <p>
+          Nous n'avons pas pu confirmer si l'e-mail est bien parti (par exemple coupure réseau pendant l'envoi).
+          Vérifiez le dossier « Messages envoyés » de votre boîte mail, puis indiquez le résultat.
+          Aucun nouvel envoi automatique ne sera tenté pour éviter un doublon.
+        </p>
+        <div class="row">
+          <button type="button" class="btn btn-primary" (click)="verify(true)" [disabled]="!!busy()">Confirmer envoyé</button>
+          <button type="button" class="btn" (click)="verify(false)" [disabled]="!!busy()">Confirmer non envoyé</button>
+        </div>
+      </section>
+    }
+    @if (a.sendError) {
+      <div class="alert alert-danger" role="alert"><strong>Erreur d'envoi :</strong> {{ a.sendError }}</div>
+    }
+
+    <!-- Avertissements et violations -->
+    @if (a.violations.length) {
+      <div class="alert alert-danger" role="alert">
+        <strong>Violations à corriger avant toute approbation</strong>
+        <ul>
+          @for (v of a.violations; track $index) {
+            <li>{{ v }}</li>
+          }
+        </ul>
+      </div>
+    }
+    @if (a.warnings.length) {
+      <div class="alert alert-warning">
+        <strong>Points d'attention</strong>
+        <ul>
+          @for (w of a.warnings; track $index) {
+            <li>{{ w }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (edit(); as e) {
+      <form (ngSubmit)="requestSave()" (input)="markDirty()" aria-label="Contenu du dossier">
+        <fieldset [disabled]="!editable() || transient()" class="unstyled">
+          <legend class="visually-hidden">Contenu du dossier</legend>
+
+          <!-- CV : initial vs adapté -->
+          <section class="card" aria-labelledby="cv-title">
+            <h2 id="cv-title">CV</h2>
+            <div class="cv-compare">
+              <div>
+                <h3>CV initial</h3>
+                @if (a.baseCv; as cv) {
+                  <p class="small">
+                    {{ cv.filename }} (v{{ cv.version }}) —
+                    <a [href]="'/api/documents/' + cv.id + '/download?inline=true'" target="_blank" rel="noopener">
+                      Ouvrir dans un nouvel onglet
+                    </a>
+                  </p>
+                  @if (baseCvPdfUrl(); as url) {
+                    <iframe class="cv-frame" [src]="url" [title]="'Aperçu du CV initial ' + cv.filename"></iframe>
+                  } @else {
+                    <p class="muted small">Aperçu intégré disponible uniquement pour les PDF.</p>
+                  }
+                } @else {
+                  <p class="muted">Aucun CV de base associé.</p>
+                }
+              </div>
+              <div class="field">
+                <h3><label for="cv-variant">CV adapté</label></h3>
+                <span class="hint" id="cv-variant-hint">Version du CV adaptée à cette offre (modifiable).</span>
+                <textarea id="cv-variant" name="cvVariant" class="cv-text" [(ngModel)]="e.cvVariant"
+                  aria-describedby="cv-variant-hint"></textarea>
+              </div>
+            </div>
+          </section>
+
+          <!-- Lettre et e-mail -->
+          <section class="card" aria-labelledby="letter-title">
+            <h2 id="letter-title">Lettre de motivation et e-mail</h2>
+            <div class="field">
+              <label for="cover">Lettre de motivation</label>
+              <textarea id="cover" name="coverLetter" rows="14" [(ngModel)]="e.coverLetter"></textarea>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="recipient">Destinataire</label>
+                <input id="recipient" name="recipient" type="email" [(ngModel)]="e.recipient" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="subject">Objet de l'e-mail</label>
+                <input id="subject" name="emailSubject" type="text" [(ngModel)]="e.emailSubject" />
+              </div>
+              <div class="field full">
+                <label for="body">Corps de l'e-mail</label>
+                <textarea id="body" name="emailBody" rows="8" [(ngModel)]="e.emailBody"></textarea>
+              </div>
+            </div>
+          </section>
+
+          <!-- Réponses aux questions -->
+          @if (e.answers.length) {
+            <section class="card" aria-labelledby="answers-title">
+              <h2 id="answers-title">Réponses aux questions du recruteur</h2>
+              @for (ans of e.answers; track $index; let i = $index) {
+                <div class="item-card" [class.sensitive]="ans.category">
+                  <div class="field">
+                    <label [for]="'ans-' + i">
+                      {{ ans.question }}
+                      @if (ans.category) {
+                        <span class="badge badge-warning">Sensible : {{ confirmationShort[ans.category] }}</span>
+                      }
+                    </label>
+                    <textarea [id]="'ans-' + i" [name]="'ans-' + i" rows="3" [(ngModel)]="ans.answer"></textarea>
+                  </div>
+                </div>
+              }
+            </section>
+          }
+
+          <!-- Pièces jointes -->
+          <section class="card" aria-labelledby="att-title">
+            <h2 id="att-title">Pièces jointes</h2>
+            <fieldset class="unstyled">
+              <legend class="visually-hidden">Documents à joindre</legend>
+              @for (d of attachable(); track d.id) {
+                <div class="check">
+                  <input type="checkbox" [id]="'att-' + d.id" [checked]="hasAttachment(d.id)"
+                    (change)="toggleAttachment(d.id, $any($event.target).checked)" />
+                  <label [for]="'att-' + d.id">{{ d.filename }} <span class="muted small">— {{ docTypeLabels[d.type] }}, v{{ d.version }}</span></label>
+                </div>
+              } @empty {
+                <p class="muted">Aucun document. <a routerLink="/profile">Ajouter des documents</a></p>
+              }
+            </fieldset>
+          </section>
+        </fieldset>
+
+        @if (editable()) {
+          <div class="card sticky-actions">
+            <p class="small muted">
+              L'enregistrement crée une nouvelle version du contenu et <strong>invalide toute approbation</strong> :
+              il faudra approuver de nouveau avant l'envoi.
+            </p>
+            <div class="row">
+              @if (dirty()) {
+                <span class="badge badge-warning" role="status">Modifications non enregistrées</span>
+              }
+              <span class="spacer"></span>
+              @if (regenerable()) {
+                <button type="button" class="btn" (click)="confirmRegenOpen.set(true)" [disabled]="!!busy()">Régénérer</button>
+              }
+              <button type="button" class="btn" (click)="discard()" [disabled]="!dirty() || !!busy()">Annuler les modifications</button>
+              <button type="submit" class="btn btn-primary" [disabled]="!dirty() || !!busy()">
+                @if (busy() === 'save') {
+                  <span class="spinner" aria-hidden="true"></span>
+                }
+                Enregistrer
+              </button>
+            </div>
+          </div>
+        } @else if (regenerable()) {
+          <div class="row end">
+            <button type="button" class="btn" (click)="confirmRegenOpen.set(true)" [disabled]="!!busy()">Régénérer</button>
+          </div>
+        }
+      </form>
+    }
+
+    <!-- Approbation -->
+    @if (a.status === 'DRAFT' || a.status === 'PENDING_APPROVAL') {
+      <section class="card approval" aria-labelledby="approve-title">
+        <h2 id="approve-title">Approbation</h2>
+        <p>Rien n'est envoyé sans votre approbation explicite de cette version (v{{ a.contentVersion }}) du dossier.</p>
+        @if (a.requiredConfirmations.length) {
+          <fieldset>
+            <legend>Confirmations requises</legend>
+            @for (c of a.requiredConfirmations; track c) {
+              <div class="check">
+                <input type="checkbox" [id]="'conf-' + c" [checked]="confirmations().has(c)"
+                  (change)="toggleConfirmation(c, $any($event.target).checked)" />
+                <label [for]="'conf-' + c">{{ confirmationLabels[c] }}</label>
+              </div>
+            }
+          </fieldset>
+        }
+        @if (!canApprove() && approveBlockers().length) {
+          <p class="small" id="approve-hint">Pour approuver : {{ approveBlockers().join(' ; ') }}.</p>
+        }
+        <button type="button" class="btn btn-primary" (click)="approve()" [disabled]="!canApprove()"
+          [attr.aria-describedby]="!canApprove() ? 'approve-hint' : null">
+          @if (busy() === 'approve') {
+            <span class="spinner" aria-hidden="true"></span>
+          }
+          Approuver ce dossier
+        </button>
+      </section>
+    }
+
+    <!-- Envoi -->
+    @if (a.status === 'APPROVED') {
+      @if (isApproved() && !dirty()) {
+        <p class="alert alert-success">Approuvé le {{ a.approvedAt | date: "dd/MM/yyyy 'à' HH:mm" }} (version {{ a.approvedVersion }}).</p>
+        <app-send-panel [application]="a" (sent)="apply($event)" />
+      } @else if (dirty()) {
+        <p class="alert alert-warning">Vous avez modifié le dossier : enregistrez puis approuvez de nouveau avant l'envoi.</p>
+      }
+    }
+
+    <!-- Relance -->
+    @if (a.followUpDue && a.status !== 'REJECTED') {
+      <app-follow-up-panel [application]="a" (updated)="apply($event)" />
+    }
+
+    <!-- Messages -->
+    <app-messages-panel [application]="a" (updated)="apply($event)" (messageAdded)="onMessageAdded($event)" />
+
+    <div class="grid grid-2">
+      <!-- Notes -->
+      <section class="card" aria-labelledby="notes-title">
+        <h2 id="notes-title">Notes personnelles</h2>
+        <form (ngSubmit)="saveNotes()">
+          <div class="field">
+            <label for="notes">Notes (n'invalident pas l'approbation)</label>
+            <textarea id="notes" name="notes" rows="4" [(ngModel)]="notes"></textarea>
+          </div>
+          <button type="submit" class="btn" [disabled]="busy() === 'notes'">Enregistrer la note</button>
+        </form>
+      </section>
+
+      <!-- Correction de statut -->
+      <section class="card" aria-labelledby="corr-title">
+        <h2 id="corr-title">Correction manuelle du statut</h2>
+        <p class="small muted">À utiliser si le statut ne reflète pas la réalité (ex. réponse reçue par téléphone).</p>
+        <form (ngSubmit)="correctStatus()">
+          <div class="field">
+            <label for="corr-status">Nouveau statut</label>
+            <select id="corr-status" name="status" [(ngModel)]="correction.status">
+              @for (s of allStatuses; track s) {
+                <option [value]="s">{{ statusLabels[s] }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="corr-note">Motif</label>
+            <input id="corr-note" name="note" type="text" [(ngModel)]="correction.note" required />
+          </div>
+          <button type="submit" class="btn" [disabled]="busy() === 'status' || !correction.note.trim()">Corriger le statut</button>
+        </form>
+      </section>
+    </div>
+
+    <!-- Historique -->
+    <section class="card" aria-labelledby="hist-title">
+      <h2 id="hist-title">Historique</h2>
+      <ol class="timeline">
+        @for (h of a.history; track $index) {
+          <li>
+            <time [attr.datetime]="h.at" class="small muted">{{ h.at | date: 'dd/MM/yyyy HH:mm' }}</time>
+            <div>
+              <strong>{{ h.action }}</strong>
+              @if (h.fromStatus || h.toStatus) {
+                : {{ statusLabel(h.fromStatus) }} → {{ statusLabel(h.toStatus) }}
+              }
+              @if (h.detail) {
+                <div class="small">{{ h.detail }}</div>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li class="muted">Aucun événement.</li>
+        }
+      </ol>
+      <p class="small muted">
+        Version du contenu : v{{ a.contentVersion }}
+        @if (a.modelVersion) {
+          · Modèle IA : {{ a.modelVersion }}
+        }
+        @if (a.externalId) {
+          · Référence d'envoi : {{ a.externalId }}
+        }
+      </p>
+      @if (a.factsUsed.length) {
+        <details>
+          <summary>Faits du profil utilisés par l'IA ({{ a.factsUsed.length }})</summary>
+          <ul>
+            @for (f of a.factsUsed; track $index) {
+              <li>{{ f }}</li>
+            }
+          </ul>
+        </details>
+      }
+    </section>
+  } @else if (loading()) {
+    <p class="card empty">Chargement du dossier…</p>
+  } @else {
+    <p class="card empty">Dossier introuvable.</p>
+  }
+</div>
+
+<app-dialog heading="Modifier un dossier approuvé" [open]="confirmSaveOpen()" (closed)="confirmSaveOpen.set(false)">
+  <p>Ce dossier est déjà approuvé. L'enregistrement de vos modifications <strong>annulera l'approbation</strong> : vous devrez l'approuver à nouveau avant l'envoi.</p>
+  <div class="row end">
+    <button type="button" class="btn" (click)="confirmSaveOpen.set(false)">Annuler</button>
+    <button type="button" class="btn btn-primary" (click)="save()">Enregistrer quand même</button>
+  </div>
+</app-dialog>
+
+<app-dialog heading="Régénérer le dossier" [open]="confirmRegenOpen()" (closed)="confirmRegenOpen.set(false)">
+  <p>La régénération remplace la lettre, l'e-mail, le CV adapté et les réponses par une nouvelle proposition de l'IA. Vos modifications seront perdues.</p>
+  <div class="row end">
+    <button type="button" class="btn" (click)="confirmRegenOpen.set(false)">Annuler</button>
+    <button type="button" class="btn btn-danger" (click)="regenerate()">Régénérer</button>
+  </div>
+</app-dialog>

@@ -1,0 +1,111 @@
+<div class="page">
+  <div class="page-header">
+    <h1>Candidatures</h1>
+    <div class="view-toggle" role="group" aria-label="Mode d'affichage">
+      <button type="button" class="btn btn-sm" [attr.aria-pressed]="view() === 'table'" (click)="setView('table')">Tableau</button>
+      <button type="button" class="btn btn-sm" [attr.aria-pressed]="view() === 'kanban'" (click)="setView('kanban')">Kanban</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="field">
+      <label for="app-filter">Filtrer par statut</label>
+      <select id="app-filter" [ngModel]="filter()" (ngModelChange)="setFilter($event)">
+        <option value="">Tous les statuts</option>
+        <optgroup label="Groupes">
+          @for (g of groups; track g.key) {
+            <option [value]="'group:' + g.key">{{ g.label }}</option>
+          }
+        </optgroup>
+        <optgroup label="Statuts">
+          @for (s of statuses; track s) {
+            <option [value]="'status:' + s">{{ statusLabels[s] }}</option>
+          }
+        </optgroup>
+      </select>
+    </div>
+  </div>
+
+  <div aria-live="polite" role="status" class="small muted">
+    @if (loading()) {
+      <span class="spinner" aria-hidden="true"></span> Chargement…
+    } @else if (result(); as r) {
+      {{ r.totalElements }} candidature(s)
+      @if (view() === 'kanban' && r.totalElements > r.content.length) {
+        — affichage des {{ r.content.length }} plus récentes
+      }
+    }
+  </div>
+
+  @if (result(); as r) {
+    @if (view() === 'table') {
+      <div class="card table-wrap">
+        <table class="responsive">
+          <caption class="visually-hidden">Liste des candidatures</caption>
+          <thead>
+            <tr>
+              <th scope="col">Poste</th>
+              <th scope="col">Pays</th>
+              <th scope="col">Score</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Créée le</th>
+              <th scope="col">Envoyée le</th>
+              <th scope="col">Dernier message</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of r.content; track a.id) {
+              <tr>
+                <td data-label="Poste">
+                  <a [routerLink]="['/applications', a.id]">{{ a.jobTitle }}</a><br />
+                  <span class="small muted">{{ a.company }}</span>
+                </td>
+                <td data-label="Pays">{{ country(a.country) }}</td>
+                <td data-label="Score"><app-score-badge [score]="a.score" /></td>
+                <td data-label="Statut">
+                  <div class="row">
+                    <app-status-badge [status]="a.status" />
+                    @if (a.followUpDue) {
+                      <span class="badge badge-warning">Relance à faire</span>
+                    }
+                  </div>
+                </td>
+                <td data-label="Créée le">{{ a.createdAt | date: 'dd/MM/yyyy' }}</td>
+                <td data-label="Envoyée le">{{ a.sentAt ? (a.sentAt | date: 'dd/MM/yyyy') : '—' }}</td>
+                <td data-label="Dernier message">{{ a.lastMessageAt ? (a.lastMessageAt | date: 'dd/MM/yyyy') : '—' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="empty">Aucune candidature.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pager [page]="r.page" [totalPages]="r.totalPages" [totalElements]="r.totalElements" (pageChange)="goPage($event)" />
+    } @else {
+      <div class="board">
+        @for (col of columns(); track col.key) {
+          <section class="column" [attr.aria-labelledby]="'col-' + col.key">
+            <h2 [id]="'col-' + col.key">{{ col.label }} <span class="badge badge-neutral">{{ col.items.length }}</span></h2>
+            <ul class="list-plain">
+              @for (a of col.items; track a.id) {
+                <li class="kcard">
+                  <a [routerLink]="['/applications', a.id]">{{ a.jobTitle }}</a>
+                  <div class="small muted">{{ a.company }} · {{ country(a.country) }}</div>
+                  <div class="row">
+                    <app-status-badge [status]="a.status" />
+                    <app-score-badge [score]="a.score" />
+                    @if (a.followUpDue) {
+                      <span class="badge badge-warning">Relance</span>
+                    }
+                  </div>
+                </li>
+              } @empty {
+                <li class="small muted">Aucune</li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    }
+  }
+</div>

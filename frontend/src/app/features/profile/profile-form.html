@@ -1,0 +1,297 @@
+@let p = profile();
+
+<fieldset>
+  <legend>Identité</legend>
+  <div class="form-grid">
+    <div class="field">
+      <label for="pf-fullName">Nom complet</label>
+      <input id="pf-fullName" type="text" [(ngModel)]="p.fullName" required autocomplete="name" />
+    </div>
+    <div class="field">
+      <label for="pf-headline">Titre professionnel</label>
+      <input id="pf-headline" type="text" [(ngModel)]="p.headline" placeholder="Ex. Développeuse Java junior" />
+    </div>
+    <div class="field">
+      <label for="pf-email">E-mail de contact</label>
+      <input id="pf-email" type="email" [(ngModel)]="p.email" autocomplete="email" />
+    </div>
+    <div class="field">
+      <label for="pf-phone">Téléphone</label>
+      <input id="pf-phone" type="tel" [(ngModel)]="p.phone" autocomplete="tel" />
+    </div>
+    <div class="field">
+      <label for="pf-city">Ville</label>
+      <input id="pf-city" type="text" [(ngModel)]="p.city" autocomplete="address-level2" />
+    </div>
+    <div class="field">
+      <label for="pf-country">Pays de résidence (code ISO)</label>
+      <input id="pf-country" type="text" list="pf-countries" maxlength="2" [ngModel]="p.country"
+        (ngModelChange)="p.country = upper($event)" />
+    </div>
+    <div class="field full">
+      <label for="pf-summary">Résumé</label>
+      <textarea id="pf-summary" rows="4" [(ngModel)]="p.summary"></textarea>
+    </div>
+  </div>
+</fieldset>
+<datalist id="pf-countries">
+  @for (c of countries; track c.code) {
+    <option [value]="c.code">{{ c.name }}</option>
+  }
+</datalist>
+
+<p class="alert alert-info section-intro">
+  Seuls les éléments marqués <strong>Confirmé</strong> sont utilisés par l'IA pour rédiger vos candidatures.
+  Marquez <strong>Inconnu</strong> tout ce que vous n'êtes pas certaine ou certain de pouvoir affirmer.
+</p>
+
+<fieldset>
+  <legend>Compétences</legend>
+  @for (s of p.skills; track $index; let i = $index) {
+    <div class="item-card">
+      <div class="form-grid cols-3">
+        <div class="field">
+          <label [for]="'sk-name-' + i">Compétence</label>
+          <input [id]="'sk-name-' + i" type="text" [(ngModel)]="s.name" />
+        </div>
+        <div class="field">
+          <label [for]="'sk-level-' + i">Niveau</label>
+          <select [id]="'sk-level-' + i" [(ngModel)]="s.level">
+            <option [ngValue]="null">Non précisé</option>
+            @for (l of skillLevels; track l[0]) {
+              <option [ngValue]="l[0]">{{ l[1] }}</option>
+            }
+          </select>
+        </div>
+        <div class="row">
+          <app-fact-status [(status)]="s.status" [label]="s.name || 'compétence ' + (i + 1)" />
+          <button type="button" class="btn btn-sm" (click)="removeAt(p.skills, i)"
+            [attr.aria-label]="'Supprimer la compétence ' + (s.name || i + 1)">Supprimer</button>
+        </div>
+      </div>
+    </div>
+  } @empty {
+    <p class="muted">Aucune compétence.</p>
+  }
+  <button type="button" class="btn btn-sm" (click)="addSkill()">+ Ajouter une compétence</button>
+</fieldset>
+
+<fieldset>
+  <legend>Langues</legend>
+  @for (l of p.languages; track $index; let i = $index) {
+    <div class="item-card">
+      <div class="form-grid cols-3">
+        <div class="field">
+          <label [for]="'lg-name-' + i">Langue</label>
+          <input [id]="'lg-name-' + i" type="text" [(ngModel)]="l.name" placeholder="Ex. Allemand" />
+        </div>
+        <div class="field">
+          <label [for]="'lg-code-' + i">Code ISO 639-1</label>
+          <input [id]="'lg-code-' + i" type="text" maxlength="3" [(ngModel)]="l.code" placeholder="de" />
+        </div>
+        <div class="field">
+          <label [for]="'lg-level-' + i">Niveau (CECRL)</label>
+          <select [id]="'lg-level-' + i" [(ngModel)]="l.level">
+            <option [ngValue]="null">Non précisé</option>
+            @for (lv of languageLevels; track lv) {
+              <option [ngValue]="lv">{{ languageLevelLabels[lv] }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <span class="check">
+          <input type="checkbox" [id]="'lg-cert-' + i" [(ngModel)]="l.certified" />
+          <label [for]="'lg-cert-' + i">Niveau certifié (Goethe, DELF, TOEIC…)</label>
+        </span>
+        <span class="spacer"></span>
+        <app-fact-status [(status)]="l.status" [label]="l.name || 'langue ' + (i + 1)" />
+        <button type="button" class="btn btn-sm" (click)="removeAt(p.languages, i)"
+          [attr.aria-label]="'Supprimer la langue ' + (l.name || i + 1)">Supprimer</button>
+      </div>
+    </div>
+  } @empty {
+    <p class="muted">Aucune langue.</p>
+  }
+  <button type="button" class="btn btn-sm" (click)="addLanguage()">+ Ajouter une langue</button>
+</fieldset>
+
+<fieldset>
+  <legend>Expériences professionnelles</legend>
+  <div class="form-grid">
+    <div class="field">
+      <label for="pf-expyears">Années d'expérience au total</label>
+      <input id="pf-expyears" type="number" min="0" step="0.5" [(ngModel)]="p.experienceYears" />
+    </div>
+    <div class="row">
+      <app-fact-status [(status)]="p.experienceStatus" label="années d'expérience" />
+    </div>
+  </div>
+  @for (e of p.experiences; track $index; let i = $index) {
+    <div class="item-card">
+      <div class="item-head">
+        <h4>Expérience {{ i + 1 }}</h4>
+        <div class="row">
+          <app-fact-status [(status)]="e.status" [label]="e.title || 'expérience ' + (i + 1)" />
+          <button type="button" class="btn btn-sm" (click)="removeAt(p.experiences, i)"
+            [attr.aria-label]="'Supprimer l\'expérience ' + (e.title || i + 1)">Supprimer</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label [for]="'ex-title-' + i">Intitulé du poste</label>
+          <input [id]="'ex-title-' + i" type="text" [(ngModel)]="e.title" />
+        </div>
+        <div class="field">
+          <label [for]="'ex-company-' + i">Entreprise</label>
+          <input [id]="'ex-company-' + i" type="text" [(ngModel)]="e.company" />
+        </div>
+        <div class="field">
+          <label [for]="'ex-location-' + i">Lieu</label>
+          <input [id]="'ex-location-' + i" type="text" [(ngModel)]="e.location" />
+        </div>
+        <div class="row">
+          <div class="field">
+            <label [for]="'ex-start-' + i">Début (mois)</label>
+            <input [id]="'ex-start-' + i" type="month" [(ngModel)]="e.startDate" />
+          </div>
+          <div class="field">
+            <label [for]="'ex-end-' + i">Fin (vide si en cours)</label>
+            <input [id]="'ex-end-' + i" type="month" [(ngModel)]="e.endDate" />
+          </div>
+        </div>
+        <div class="field full">
+          <label [for]="'ex-desc-' + i">Description</label>
+          <textarea [id]="'ex-desc-' + i" rows="3" [(ngModel)]="e.description"></textarea>
+        </div>
+      </div>
+    </div>
+  } @empty {
+    <p class="muted">Aucune expérience.</p>
+  }
+  <button type="button" class="btn btn-sm" (click)="addExperience()">+ Ajouter une expérience</button>
+</fieldset>
+
+<fieldset>
+  <legend>Formation</legend>
+  @for (ed of p.education; track $index; let i = $index) {
+    <div class="item-card">
+      <div class="form-grid">
+        <div class="field">
+          <label [for]="'ed-degree-' + i">Diplôme</label>
+          <input [id]="'ed-degree-' + i" type="text" [(ngModel)]="ed.degree" />
+        </div>
+        <div class="field">
+          <label [for]="'ed-school-' + i">Établissement</label>
+          <input [id]="'ed-school-' + i" type="text" [(ngModel)]="ed.school" />
+        </div>
+        <div class="field">
+          <label [for]="'ed-field-' + i">Domaine</label>
+          <input [id]="'ed-field-' + i" type="text" [(ngModel)]="ed.field" />
+        </div>
+        <div class="field">
+          <label [for]="'ed-year-' + i">Année d'obtention</label>
+          <input [id]="'ed-year-' + i" type="number" min="1950" max="2100" [(ngModel)]="ed.year" />
+        </div>
+      </div>
+      <div class="row end">
+        <app-fact-status [(status)]="ed.status" [label]="ed.degree || 'formation ' + (i + 1)" />
+        <button type="button" class="btn btn-sm" (click)="removeAt(p.education, i)"
+          [attr.aria-label]="'Supprimer la formation ' + (ed.degree || i + 1)">Supprimer</button>
+      </div>
+    </div>
+  } @empty {
+    <p class="muted">Aucune formation.</p>
+  }
+  <button type="button" class="btn btn-sm" (click)="addEducation()">+ Ajouter une formation</button>
+</fieldset>
+
+<fieldset>
+  <legend>Autorisations de travail</legend>
+  <p class="hint">Indiquez, pays par pays, si vous avez le droit d'y travailler sans visa à obtenir.</p>
+  @for (w of p.workAuthorizations; track $index; let i = $index) {
+    <div class="item-card">
+      <div class="form-grid cols-3">
+        <div class="field">
+          <label [for]="'wa-country-' + i">Pays (code ISO)</label>
+          <input [id]="'wa-country-' + i" type="text" list="pf-countries" maxlength="2"
+            [ngModel]="w.country" (ngModelChange)="w.country = upper($event)" />
+        </div>
+        <div class="field">
+          <label [for]="'wa-status-' + i">Autorisation</label>
+          <select [id]="'wa-status-' + i" [(ngModel)]="w.status">
+            @for (s of workAuthStatuses; track s[0]) {
+              <option [ngValue]="s[0]">{{ s[1] }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label [for]="'wa-note-' + i">Remarque</label>
+          <input [id]="'wa-note-' + i" type="text" [(ngModel)]="w.note" placeholder="Ex. titre de séjour, Blue Card…" />
+        </div>
+      </div>
+      <div class="row end">
+        <button type="button" class="btn btn-sm" (click)="removeAt(p.workAuthorizations, i)"
+          [attr.aria-label]="'Supprimer l\'autorisation pour ' + (w.country || i + 1)">Supprimer</button>
+      </div>
+    </div>
+  } @empty {
+    <p class="muted">Aucune autorisation déclarée.</p>
+  }
+  <button type="button" class="btn btn-sm" (click)="addWorkAuth()">+ Ajouter un pays</button>
+</fieldset>
+
+<div class="grid grid-2">
+  <fieldset>
+    <legend>Disponibilité</legend>
+    <div class="field">
+      <label for="pf-avail-date">Disponible à partir du</label>
+      <input id="pf-avail-date" type="date" [(ngModel)]="p.availability.date" />
+    </div>
+    <div class="field">
+      <label for="pf-notice">Préavis (semaines)</label>
+      <input id="pf-notice" type="number" min="0" max="52" [(ngModel)]="p.availability.noticeWeeks" />
+    </div>
+    <app-fact-status [(status)]="p.availability.status" label="disponibilité" />
+  </fieldset>
+
+  <fieldset>
+    <legend>Prétentions salariales</legend>
+    <div class="row">
+      <div class="field">
+        <label for="pf-sal-min">Minimum annuel brut</label>
+        <input id="pf-sal-min" type="number" min="0" step="500" [(ngModel)]="p.salaryExpectation.min" />
+      </div>
+      <div class="field">
+        <label for="pf-sal-cur">Devise</label>
+        <select id="pf-sal-cur" [(ngModel)]="p.salaryExpectation.currency">
+          @for (c of currencies; track c) {
+            <option [value]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <app-fact-status [(status)]="p.salaryExpectation.status" label="prétentions salariales" />
+  </fieldset>
+</div>
+
+<fieldset>
+  <legend>Mobilité</legend>
+  <app-chips-input
+    label="Pays où vous êtes prête ou prêt à travailler"
+    hint="Codes ISO à deux lettres (ex. DE, FR)."
+    [(values)]="p.mobility.countries"
+    [suggestions]="countrySuggestions"
+    transform="upper"
+    pattern="^[A-Z]{2}$"
+    patternMessage="Code pays ISO à deux lettres attendu"
+  />
+  <div class="row">
+    <span class="check">
+      <input id="pf-relocate" type="checkbox" [(ngModel)]="p.mobility.willingToRelocate" />
+      <label for="pf-relocate">Prête ou prêt à déménager</label>
+    </span>
+    <span class="spacer"></span>
+    <app-fact-status [(status)]="p.mobility.status" label="mobilité" />
+  </div>
+</fieldset>

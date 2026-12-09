@@ -1,0 +1,123 @@
+<div class="page">
+  <div class="page-header">
+    <h1>Offres</h1>
+    <button type="button" class="btn btn-primary" (click)="importOpen.set(true)">Importer une offre</button>
+  </div>
+
+  <form class="card" role="search" aria-label="Filtrer les offres" (ngSubmit)="apply()">
+    <div class="filters">
+      <div class="field">
+        <label for="f-q">Recherche</label>
+        <input id="f-q" name="q" type="search" [(ngModel)]="filters.q" placeholder="Poste, entreprise, mot-clé…" />
+      </div>
+      <div class="field">
+        <label for="f-country">Pays</label>
+        <input id="f-country" name="country" type="text" list="f-countries" maxlength="2" [(ngModel)]="filters.country" placeholder="Ex. DE" />
+        <datalist id="f-countries">
+          @for (c of countries; track c.code) {
+            <option [value]="c.code">{{ c.name }}</option>
+          }
+        </datalist>
+      </div>
+      <div class="field">
+        <label for="f-min">Score minimum</label>
+        <input id="f-min" name="minScore" type="number" min="0" max="100" [(ngModel)]="filters.minScore" />
+      </div>
+      <div class="field">
+        <label for="f-visa">Visa</label>
+        <select id="f-visa" name="visa" [(ngModel)]="filters.visa">
+          <option value="">Tous</option>
+          @for (v of visaOptions; track v[0]) {
+            <option [value]="v[0]">{{ v[1] }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-decision">Décision</label>
+        <select id="f-decision" name="decision" [(ngModel)]="filters.decision">
+          <option value="">Toutes</option>
+          @for (d of decisionOptions; track d[0]) {
+            <option [value]="d[0]">{{ d[1] }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-sort">Tri</label>
+        <select id="f-sort" name="sort" [(ngModel)]="filters.sort">
+          <option value="score">Meilleur score</option>
+          <option value="date">Plus récentes</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <span class="check">
+        <input id="f-saved" name="saved" type="checkbox" [(ngModel)]="filters.saved" />
+        <label for="f-saved">Sauvegardées uniquement</label>
+      </span>
+      <span class="check">
+        <input id="f-expired" name="includeExpired" type="checkbox" [(ngModel)]="filters.includeExpired" />
+        <label for="f-expired">Inclure les offres expirées</label>
+      </span>
+      <span class="spacer"></span>
+      <button type="button" class="btn" (click)="reset()">Réinitialiser</button>
+      <button type="submit" class="btn btn-primary">Filtrer</button>
+    </div>
+  </form>
+
+  <div aria-live="polite" class="small muted" role="status">
+    @if (loading()) {
+      <span class="spinner" aria-hidden="true"></span> Chargement des offres…
+    } @else if (result(); as r) {
+      {{ r.totalElements }} offre(s) trouvée(s)
+    }
+  </div>
+
+  @if (result(); as r) {
+    <ul class="list-plain" aria-label="Résultats">
+      @for (j of r.content; track j.id) {
+        <li class="card job" [class.expired]="j.expired">
+          <div class="row">
+            <h2><a [routerLink]="['/jobs', j.id]">{{ j.title }}</a></h2>
+            <span class="spacer"></span>
+            <app-score-badge [score]="j.score" [decision]="j.decision" />
+            <app-visa-badge [status]="j.visaStatus" />
+          </div>
+          <div class="job-meta">
+            <span>{{ j.company }}</span>
+            <span>{{ j.location }} ({{ country(j.country) }})</span>
+            <span>{{ remoteLabels[j.remoteType] ?? j.remoteType }}</span>
+            @if (j.contractType) {
+              <span>{{ contractLabels[j.contractType] }}</span>
+            }
+            <span>Source : {{ j.sourceName }}</span>
+            @if (j.publishedAt) {
+              <span>Publiée le {{ j.publishedAt | date: 'dd/MM/yyyy' }}</span>
+            }
+            @if (j.expired) {
+              <span class="badge badge-neutral">Expirée</span>
+            }
+            @if (j.archived) {
+              <span class="badge badge-neutral">Archivée</span>
+            }
+          </div>
+          <div class="row">
+            @if (j.applicationId) {
+              <a class="btn btn-sm" [routerLink]="['/applications', j.applicationId]">
+                Dossier : {{ j.applicationStatus ? statusLabels[j.applicationStatus] : 'voir' }}
+              </a>
+            }
+            <button type="button" class="btn btn-sm" (click)="toggleSaved(j)" [attr.aria-pressed]="j.saved"
+              [attr.aria-label]="(j.saved ? 'Retirer des sauvegardes : ' : 'Sauvegarder : ') + j.title">
+              {{ j.saved ? '★ Sauvegardée' : '☆ Sauvegarder' }}
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li class="card empty">Aucune offre ne correspond à ces critères.</li>
+      }
+    </ul>
+    <app-pager [page]="r.page" [totalPages]="r.totalPages" [totalElements]="r.totalElements" (pageChange)="goPage($event)" />
+  }
+</div>
+
+<app-import-job-dialog [open]="importOpen()" (closed)="importOpen.set(false)" (imported)="onImported($event)" />

@@ -1,0 +1,157 @@
+<div class="page">
+  <p><a routerLink="/jobs">‹ Retour aux offres</a></p>
+  <div aria-live="polite" class="visually-hidden">{{ status() }}</div>
+
+  @if (job(); as j) {
+    <div class="page-header">
+      <div>
+        <h1>{{ j.title }}</h1>
+        <p class="muted">{{ j.company }} · {{ j.location }} ({{ country(j.country) }})</p>
+      </div>
+      <div class="row">
+        <app-score-badge [score]="j.score" [decision]="j.decision" />
+        <app-visa-badge [status]="j.visaStatus" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <button type="button" class="btn" (click)="recompute()" [disabled]="!!busy()">
+          @if (busy() === 'match') {
+            <span class="spinner" aria-hidden="true"></span>
+          }
+          Recalculer
+        </button>
+        <button type="button" class="btn" (click)="toggleSaved()" [disabled]="!!busy()" [attr.aria-pressed]="j.saved">
+          {{ j.saved ? '★ Sauvegardée' : '☆ Sauvegarder' }}
+        </button>
+        <button type="button" class="btn" (click)="toggleArchived()" [disabled]="!!busy()" [attr.aria-pressed]="j.archived">
+          {{ j.archived ? 'Désarchiver' : 'Archiver' }}
+        </button>
+        <span class="spacer"></span>
+        @if (j.applicationId) {
+          <a class="btn btn-primary" [routerLink]="['/applications', j.applicationId]">
+            Voir le dossier ({{ j.applicationStatus ? statusLabels[j.applicationStatus] : '' }})
+          </a>
+        } @else {
+          <button type="button" class="btn btn-primary" (click)="prepare()" [disabled]="blocked() || !!busy()"
+            [attr.aria-describedby]="blocked() ? 'blocked-reason' : null">
+            @if (busy() === 'prepare') {
+              <span class="spinner" aria-hidden="true"></span>
+            }
+            Préparer un dossier
+          </button>
+        }
+      </div>
+      @if (blocked() && !j.applicationId) {
+        <p id="blocked-reason" class="alert alert-danger mt-1">
+          <strong>Préparation impossible :</strong> {{ blockReason() }}
+        </p>
+      }
+    </div>
+
+    <div class="grid detail-grid">
+      <div>
+        <section class="card" aria-labelledby="desc-title">
+          <h2 id="desc-title">Description de l'offre</h2>
+          <!-- Texte non fiable : rendu en texte brut, jamais en HTML -->
+          <div class="plain-text description">{{ j.description }}</div>
+        </section>
+      </div>
+
+      <div>
+        <section class="card" aria-labelledby="info-title">
+          <h2 id="info-title">Informations</h2>
+          <dl class="meta">
+            <dt>Source</dt>
+            <dd>
+              {{ j.sourceName }}
+              @if (sourceUrl(); as url) {
+                — <a [href]="url" target="_blank" rel="noopener noreferrer nofollow">Voir l'offre d'origine<span class="visually-hidden"> (nouvel onglet)</span></a>
+              }
+            </dd>
+            <dt>Télétravail</dt>
+            <dd>{{ remoteLabels[j.remoteType] ?? j.remoteType }}</dd>
+            <dt>Contrat</dt>
+            <dd>{{ j.contractType ? contractLabels[j.contractType] : 'Non précisé' }}</dd>
+            <dt>Publiée le</dt>
+            <dd>{{ j.publishedAt ? (j.publishedAt | date: 'dd/MM/yyyy') : '—' }}</dd>
+            <dt>Recruteur</dt>
+            <dd>{{ j.recipientEmail ?? 'Adresse inconnue' }}</dd>
+            <dt>Langues exigées</dt>
+            <dd>{{ j.languageRequirements.length ? j.languageRequirements.join(', ') : '—' }}</dd>
+            @if (j.expired) {
+              <dt>État</dt>
+              <dd><span class="badge badge-neutral">Expirée</span></dd>
+            }
+          </dl>
+        </section>
+
+        <section class="card" aria-labelledby="score-title">
+          <h2 id="score-title">Analyse du score</h2>
+          @if (j.match; as m) {
+            <p>
+              Score <strong>{{ m.score | number: '1.0-0' }}/100</strong> ·
+              Décision : <strong>{{ decisionLabels[m.decision] }}</strong> ·
+              Éligibilité : <strong>{{ eligibilityLabels[m.eligibility] }}</strong>
+            </p>
+
+            @if (m.blockers.length) {
+              <div class="alert alert-danger" role="note">
+                <strong>Points bloquants</strong>
+                <ul>
+                  @for (b of m.blockers; track $index) {
+                    <li>{{ b }}</li>
+                  }
+                </ul>
+              </div>
+            }
+            @if (m.unknowns.length) {
+              <div class="alert alert-warning" role="note">
+                <strong>Informations inconnues à vérifier</strong>
+                <ul>
+                  @for (u of m.unknowns; track $index) {
+                    <li>{{ u }}</li>
+                  }
+                </ul>
+              </div>
+            }
+
+            <div class="table-wrap">
+              <table class="responsive">
+                <caption>Détail par critère</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Critère</th>
+                    <th scope="col">Points</th>
+                    <th scope="col">Statut</th>
+                    <th scope="col">Détail</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of m.criteria; track c.key) {
+                    <tr>
+                      <td data-label="Critère">{{ c.label }}</td>
+                      <td data-label="Points" class="nowrap">{{ c.points | number: '1.0-1' }} / {{ c.weight }}</td>
+                      <td data-label="Statut" class="nowrap">
+                        <span class="crit-{{ c.status }}"><span class="crit-icon" aria-hidden="true">{{ critIcon(c.status) }}</span>{{ critLabel(c.status) }}</span>
+                      </td>
+                      <td data-label="Détail">{{ c.detail }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <p class="small muted">Calculé le {{ m.computedAt | date: 'dd/MM/yyyy HH:mm' }} · modèle {{ m.modelVersion }}</p>
+          } @else {
+            <p class="muted">Cette offre n'a pas encore été notée. Cliquez sur « Recalculer ».</p>
+          }
+        </section>
+      </div>
+    </div>
+  } @else if (loading()) {
+    <p class="card empty">Chargement de l'offre…</p>
+  } @else {
+    <p class="card empty">Offre introuvable.</p>
+  }
+</div>

@@ -1,0 +1,491 @@
+% OpportunityAI (ex-JobAgent AI) - Cahier des charges fonctionnel et technique v2.0
+% Compilation : pdflatex opportunityai-cdc.tex (deux passes pour la table des matieres)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{HTML}{1B2A41}
+\definecolor{teal}{HTML}{0F8B8D}
+\definecolor{amber}{HTML}{B7791F}
+
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{1em}{}
+\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{1em}{}
+\setlist[itemize]{label=---,leftmargin=1.4em,itemsep=1pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\color{teal}OPPORTUNITYAI}
+\fancyhead[R]{Cahier des charges | v2.0}
+\fancyfoot[C]{\thepage}
+
+\newcommand{\mvp}{\textbf{\color{teal}MVP}}
+\newcommand{\vdeux}{\textbf{\color{amber}V2}}
+\newcommand{\vtrois}{\textbf{\color{gray}V3}}
+
+\begin{document}
+
+\begin{titlepage}
+\vspace*{3cm}
+{\color{teal}\large PROJET PERSONNEL \textbullet{} INGÉNIERIE LOGICIELLE}\\[1em]
+{\Huge\bfseries\color{navy} OpportunityAI}\\[0.6em]
+{\Large Cahier des charges fonctionnel et technique}\\[0.5em]
+{\large Évolution de JobAgent AI vers une plateforme multi-agents d'opportunités professionnelles et académiques}\\[1em]
+{\color{navy}\rule{\linewidth}{1.2pt}}\\[1em]
+Plateforme web intelligente de recherche, d'analyse, de candidature et de suivi des opportunités
+professionnelles et académiques, locales, nationales et internationales, pilotée par des campagnes
+entièrement personnalisables.
+\vfill
+\begin{tabular}{ll}
+Porteuse du projet & Mariam Bougnar \\
+Version & 2.0 --- Proposition à valider (remplace la v1.0) \\
+Date & 9 décembre 2026 \\
+Nom du produit & OpportunityAI (provisoire) --- nom technique conservé : \texttt{jobagent} \\
+Architecture & SaaS, cloud, multi-agents, orchestration n8n \\
+Diffusion & Projet personnel \\
+\end{tabular}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ---------------------------------------------------------------------------
+\section{Contexte, objectifs et évolution}
+
+La version 1.0 décrivait JobAgent AI, un assistant de recherche d'emploi international. La version 2.0
+élargit le périmètre à toutes les opportunités professionnelles et académiques (emplois, stages,
+alternance, formations, universités, bourses, mobilité), sans restriction géographique, et place la
+\textbf{campagne de recherche} au centre du produit.
+
+\subsection{Objectifs métier}
+\begin{itemize}
+  \item Rechercher des opportunités locales, nationales et internationales selon des campagnes configurées par l'utilisateur.
+  \item Ne coder en dur aucun pays, métier, domaine d'études ou critère : tout est paramétrable depuis l'interface.
+  \item Analyser chaque opportunité, la comparer au profil et expliquer un score de compatibilité sur 100.
+  \item Préparer, faire valider, soumettre (sur les canaux autorisés) et suivre les candidatures.
+  \item Fonctionner 24 h/24 une fois déployée sur le cloud, ordinateur personnel éteint.
+  \item Être accessible depuis ordinateur, tablette et téléphone ; rester extensible (nouveaux agents, sources, catégories).
+\end{itemize}
+
+\subsection{Principes non négociables}
+\begin{itemize}
+  \item Aucune qualification, note, compétence, expérience ou niveau de langue inventé.
+  \item Aucune garantie d'admission, d'embauche ou d'obtention de visa.
+  \item Aucun paiement, signature ou déclaration officielle effectué par un agent.
+  \item Aucun contournement de CAPTCHA, de restriction d'accès ou de conditions d'utilisation.
+  \item Aucune donnée fictive présentée comme réelle (tableaux de bord, statistiques, démonstrations).
+  \item Les textes collectés (offres, pages d'universités) sont des données non fiables : ils ne peuvent jamais déclencher une action.
+\end{itemize}
+
+\subsection{Périmètre et exclusions}
+Le MVP couvre : campagnes multiples, collecte autorisée (API, flux, pages officielles surveillées, import
+manuel), normalisation et dédoublonnage, matching par catégorie, génération de dossiers à partir des faits
+validés, validation humaine, envoi par email, suivi, échéances et notifications.
+Sont exclus du MVP : soumission automatique de formulaires web (prévue en V2 sur plateformes autorisées),
+extension navigateur, synchronisation calendrier externe, facturation et multi-tenant commercial.
+
+\subsection{Acteurs}
+\begin{itemize}
+  \item \textbf{Utilisateur candidat} : gère profil, documents et campagnes, valide les dossiers, suit ses candidatures.
+  \item \textbf{Administrateur} : gère sources, référentiels, quotas, incidents ; aucun accès ordinaire aux contenus privés.
+  \item \textbf{Agents} : composants logiciels spécialisés, exécutant uniquement les actions autorisées par les règles.
+  \item \textbf{Recruteurs, universités, organismes de financement} : acteurs externes, destinataires ou émetteurs.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\section{Catégories d'opportunités}
+
+Les catégories sont des \textbf{données de référence} (table \texttt{opportunity\_category}), pas des
+constantes du code. L'utilisateur peut créer ses propres catégories rattachées à une famille.
+
+\begin{longtable}{p{3.2cm}p{9.2cm}p{2cm}}
+\toprule
+Famille & Catégories initiales & Lot \\
+\midrule
+\endhead
+Emploi & CDI, CDD, emploi junior, emploi senior, graduate program, freelance, candidature spontanée, remote, hybride, emploi avec visa sponsorship & \mvp \\
+Stage et alternance & Stage, alternance, apprentissage & \mvp \\
+Académique & Licence/Bachelor, Master, MBA, Doctorat, Doctorat financé, école d'ingénieurs, université publique/privée & \mvp \\
+Formation & Ausbildung, Dual Studium, formation professionnelle, cours de langue & \mvp \\
+Financement & Bourse d'études, bourse de recherche, aide à la mobilité & \mvp \\
+Mobilité & Programme d'échange, programme de mobilité & \vdeux \\
+Personnalisée & Catégories créées par l'utilisateur (nom, famille, critères affichés) & \mvp \\
+\bottomrule
+\end{longtable}
+
+« Remote », « hybride » et « visa sponsorship » sont des \emph{attributs} filtrables d'une opportunité
+et non des catégories exclusives : une offre peut être à la fois un CDI, hybride et avec sponsoring.
+
+% ---------------------------------------------------------------------------
+\section{Campagnes de recherche}
+
+La campagne est l'unité centrale de configuration. Chaque campagne possède ses propres paramètres,
+indépendants des autres campagnes.
+
+\subsection{Cycle de vie}
+Brouillon $\rightarrow$ active $\leftrightarrow$ en pause $\rightarrow$ terminée (date de fin atteinte) $\rightarrow$ archivée.
+Actions : créer, modifier, dupliquer, activer, mettre en pause, reprendre, archiver, supprimer, lancer
+manuellement, consulter l'historique d'exécution. Une modification prend effet à l'exécution suivante ;
+une exécution en cours utilise un instantané des paramètres (traçabilité).
+
+\subsection{Contenu d'une campagne}
+\begin{longtable}{p{3.6cm}p{11cm}}
+\toprule
+Bloc & Paramètres \\
+\midrule
+\endhead
+Identité & Nom, description, catégories ciblées, dates de début et de fin (ou durée illimitée). \\
+Géographie & Portée géographique (section~\ref{sec:geo}), exclusions. \\
+Critères & Critères professionnels (section~\ref{sec:critpro}) et/ou académiques (section~\ref{sec:critacad}). \\
+Planification & Manuelle, quotidienne, plusieurs fois par jour, hebdomadaire, horaires et jours personnalisés, fuseau horaire. \\
+Mode & Recherche uniquement, candidature assistée, candidature automatique (section~\ref{sec:modes}). \\
+Garde-fous & Score minimum, quotas quotidien et hebdomadaire, horaires autorisés, établissements et entreprises exclus. \\
+Documents & Documents que la campagne est autorisée à utiliser (CV pro, CV académique, relevés, certificats\dots). \\
+Agents & Agents activés pour la campagne et leurs paramètres (sources autorisées, profondeur d'analyse). \\
+\bottomrule
+\end{longtable}
+
+\subsection{Exemples}
+\begin{itemize}
+  \item Emplois informatiques au Maroc pendant une semaine (date de fin, mode assisté).
+  \item Masters en Allemagne et en Italie (critères académiques, langue d'enseignement anglais ou allemand).
+  \item Emplois avec visa sponsorship en Australie (sponsoring obligatoire).
+  \item Ausbildung en Allemagne (niveau B1 minimum, rémunération indiquée).
+  \item Emplois remote accessibles depuis le Maroc (télétravail depuis le pays de résidence).
+  \item Bourses d'études dans le monde entier (financement total, date limite dans les 6 mois).
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\section{Configuration géographique}\label{sec:geo}
+
+\begin{itemize}
+  \item Monde entier ; un ou plusieurs continents ; un ou plusieurs pays (liste ISO 3166-1 complète, recherche et sélection multiple).
+  \item Une ou plusieurs régions et villes (saisie assistée ; référentiel GeoNames importable en \vdeux).
+  \item Zone personnalisée : regroupement nommé et réutilisable (ex. « DACH », « Benelux », « Pays francophones »).
+  \item Télétravail sans restriction géographique ; télétravail accessible depuis le pays de résidence.
+  \item Exclusion de pays et de villes, prioritaire sur les inclusions.
+\end{itemize}
+Le Maroc est traité comme tout autre pays. Les correspondances pays/continent proviennent du
+référentiel, jamais du code.
+
+% ---------------------------------------------------------------------------
+\section{Critères de recherche professionnelle}\label{sec:critpro}
+Intitulés de postes ; domaines ; compétences ; secteurs ; entreprises ciblées et exclues ; années
+d'expérience (min/max) ; niveau d'études ; types de contrat ; salaire minimum et maximum et devise ;
+présentiel, hybride ou remote ; langues et niveaux requis ; visa sponsorship \emph{obligatoire},
+\emph{facultatif} ou \emph{non nécessaire} ; ancienneté maximale de publication ; disponibilité ;
+mots-clés obligatoires et exclus.
+
+\section{Critères de recherche académique}\label{sec:critacad}
+Niveau visé ; domaine et spécialité ; pays et villes ; établissements publics/privés ; langue
+d'enseignement et niveau exigé ; certifications (IELTS, TOEFL, TOEIC, TCF, DELF/DALF, Goethe, TestDaF,
+etc., référentiel extensible) ; frais de scolarité et frais de candidature maximum ; budget de vie
+mensuel ; bourse disponible, financement total ou partiel ; exigences académiques, diplômes acceptés,
+moyenne minimale ; date de rentrée ; date limite ; GRE/GMAT exigé ou non ; admission conditionnelle ;
+possibilité de travailler pendant les études.
+
+Chaque résultat affiche un \textbf{statut de candidature} : \emph{ouverte}, \emph{fermée} ou
+\emph{à vérifier}, avec la source et la date de dernière vérification. Les sources officielles
+(établissements, organismes de financement, portails gouvernementaux) sont prioritaires.
+
+% ---------------------------------------------------------------------------
+\section{Profil et espace documentaire}
+
+\subsection{Profil centralisé}
+Identité et coordonnées ; nationalité(s) et pays de résidence ; diplômes (avec notes et moyennes
+facultatives) ; expériences et stages ; projets ; compétences ; certifications (dont linguistiques avec
+score et date de validité) ; langues et niveaux ; préférences professionnelles et académiques ;
+disponibilités ; budget ; autorisations de travail et de séjour par pays.
+Chaque fait est \emph{confirmé} ou \emph{inconnu} ; seuls les faits confirmés alimentent l'IA et les
+déclarations.
+
+\subsection{Documents}
+Types : CV professionnel, CV académique, lettre de motivation, diplôme, attestation, relevé de notes,
+certificat linguistique, lettre de recommandation, portfolio, autre. Versions multiples, prévisualisation,
+téléchargement, suppression, empreinte SHA-256, contrôle du type réel, 10 Mo par fichier (paramétrable),
+stockage privé, URL temporaires. Chaque campagne liste les documents autorisés ; aucun document n'est
+transmis à un tiers sans consentement explicite.
+
+% ---------------------------------------------------------------------------
+\section{Architecture multi-agents}
+
+Un \textbf{agent} est un module du backend implémentant un contrat commun (entrées, sorties, quotas,
+journal d'exécution). Les agents n'ont pas d'accès direct aux secrets ni aux canaux d'envoi : ils
+proposent, le backend applique les règles déterministes et exécute. Le LLM n'est utilisé que là où il
+apporte une valeur (extraction de pages non structurées, rédaction, classification), avec sortie JSON
+validée par schéma.
+
+\begin{longtable}{p{3cm}p{9.3cm}p{2cm}}
+\toprule
+Agent & Responsabilités & Lot \\
+\midrule
+\endhead
+Orchestrateur & Sélectionne les campagnes dues (planification, dates, fuseau), déclenche les agents, contrôle quotas et budget, gère erreurs, reprises limitées et délais. & \mvp \\
+Emploi & Collecte des offres, vérification de disponibilité, extraction des exigences, liens directs de candidature, visa et télétravail. & \mvp \\
+Universités & Formations et admissions ouvertes, prérequis, frais, dates limites, langue d'enseignement. & \mvp \\
+Bourses & Financements, éligibilité, montants et dépenses couvertes, dates limites. & \mvp \\
+Formations & Ausbildung, Dual Studium, formations pro : exigences linguistiques, rémunération, admission. & \mvp \\
+Mobilité & Conditions de visa et d'autorisation de travail, documents requis, à partir de sources gouvernementales ; jamais de garantie. & \vdeux{} (fiches de liens officiels en \mvp) \\
+Matching & Score /100 explicable par catégorie, obligatoire vs préférence, informations non vérifiées, dédoublonnage. & \mvp \\
+Documents & CV adapté, lettres, emails, réponses de formulaires, documents académiques (lettre de motivation académique, statement of purpose) à partir des seuls faits confirmés. & \mvp \\
+Candidature & Prépare et soumet sur canaux autorisés (email en \mvp ; formulaires via Playwright en \vdeux), escalade humaine (CAPTCHA, paiement, déclaration, information manquante). & \mvp{}/\vdeux \\
+Suivi & Lecture autorisée des réponses, classification (acceptation, refus, invitation, demande de pièces), relances, entretiens, rappels d'échéances. & \mvp \\
+\bottomrule
+\end{longtable}
+
+\subsection{Orchestration}
+n8n porte un \textbf{workflow générique unique} par fonction (planification, suivi, résumé), qui
+interroge le backend : \texttt{POST /internal/orchestrator/tick}. Le backend lit les campagnes actives
+en base, calcule celles qui sont dues et exécute les agents. Aucun workflow n'est créé par pays, par
+utilisateur ou par campagne ; ajouter un pays ou une campagne ne modifie ni le code ni les workflows.
+Un planificateur intégré de secours permet de fonctionner sans n8n.
+
+% ---------------------------------------------------------------------------
+\section{Modes de fonctionnement et garde-fous}\label{sec:modes}
+
+\begin{longtable}{p{3.6cm}p{11cm}}
+\toprule
+Mode (par campagne) & Comportement \\
+\midrule
+\endhead
+1 --- Recherche uniquement & Recherche, analyse, classement. Aucun dossier envoyé. \\
+2 --- Candidature assistée (défaut) & Dossier complet préparé ; envoi uniquement après validation individuelle. \\
+3 --- Candidature automatique & Soumission sur canaux autorisés selon des règles préapprouvées : score minimum, destinataire vérifié, aucune donnée déterminante inconnue, aucune déclaration sensible non confirmée, modèles approuvés. \\
+\bottomrule
+\end{longtable}
+
+Garde-fous communs : score minimum ; quotas quotidien et hebdomadaire (par campagne et global) ;
+horaires autorisés ; listes d'exclusion ; bouton d'arrêt immédiat global et par campagne ; journal
+détaillé ; verrou d'idempotence contre les candidatures multiples ; confirmation obligatoire des
+déclarations sensibles (visa, salaire, disponibilité, consentement, notes) ; interdiction de tout paiement.
+
+% ---------------------------------------------------------------------------
+\section{Planification}
+Manuelle ; quotidienne ; plusieurs fois par jour (liste d'horaires) ; hebdomadaire ; jours
+spécifiques ; date de début, date de fin ou durée illimitée ; fuseau horaire par campagne
+(défaut : celui du profil). Résolution à la minute près côté backend ; le déclencheur n8n s'exécute
+toutes les 15 minutes.
+
+% ---------------------------------------------------------------------------
+\section{Règles métier et intelligence artificielle}
+
+\subsection{Scoring}
+Score $=\sum$ poids $\times$ coefficient de correspondance (0 à 1), sur 100. Les poids dépendent de la
+famille d'opportunité et sont ajustables par campagne. Une incompatibilité obligatoire confirmée bloque
+la candidature quel que soit le score ; une donnée inconnue déterminante impose une vérification.
+
+\begin{longtable}{p{4.6cm}p{2.6cm}p{2.6cm}p{2.6cm}}
+\toprule
+Critère & Emploi & Académique & Bourse \\
+\midrule
+\endhead
+Compétences / domaine & 30 & 25 & 15 \\
+Expérience / prérequis académiques & 20 & 25 & 20 \\
+Langues et certifications & 15 & 20 & 10 \\
+Visa, droit au travail, nationalité & 20 & 10 & 25 \\
+Localisation, contrat, format & 10 & 10 & 10 \\
+Budget, frais, financement & --- & 5 & 15 \\
+Préférences complémentaires & 5 & 5 & 5 \\
+\bottomrule
+\end{longtable}
+Seuils initiaux : 75 pour préparer un dossier, 60 à 74 pour examen manuel, moins de 60 archivé
+(modifiables par campagne).
+
+\subsection{Contrôle des sorties IA}
+Sortie JSON validée par schéma ; contrôle déterministe des faits (compétences, langues et niveaux,
+diplômes, notes, durées d'expérience, déclarations de droit au travail) ; refus des champs non
+conformes ; contenus collectés isolés comme données non fiables ; aucun secret ni outil d'envoi
+transmis au modèle ; version du modèle et faits utilisés conservés.
+
+% ---------------------------------------------------------------------------
+\section{Interfaces utilisateur}
+Angular, Tailwind CSS, responsive, accessibilité WCAG 2.1 AA. Pages :
+\begin{enumerate}[itemsep=0pt]
+  \item Connexion, inscription, récupération de compte.
+  \item Dashboard général.
+  \item Gestion des campagnes (liste, état, prochaine exécution, actions rapides).
+  \item Création et modification d'une campagne (assistant par étapes).
+  \item Opportunités professionnelles.
+  \item Universités et formations.
+  \item Bourses d'études.
+  \item Ausbildung et Dual Studium.
+  \item Opportunités enregistrées.
+  \item Candidatures en attente de validation.
+  \item Historique des candidatures.
+  \item Suivi des réponses.
+  \item Calendrier des entretiens et échéances.
+  \item CV et documents.
+  \item Profil utilisateur.
+  \item Configuration des agents.
+  \item Notifications.
+  \item Statistiques.
+  \item Paramètres et sécurité.
+  \item Administration.
+\end{enumerate}
+Filtres avancés, tableaux, cartes, graphiques et Kanban de suivi.
+
+\section{Tableau de bord et statistiques}
+Opportunités détectées et compatibles ; campagnes actives ; candidatures envoyées et en attente ;
+réponses positives, refus, entretiens ; admissions ; bourses détectées ; répartition par pays et par
+catégorie ; taux de réponse et d'acceptation ; prochaines échéances ; coût estimé des études (à partir
+des seuls frais vérifiés) ; activité des agents. Toute valeur affichée provient de données réelles ;
+en l'absence de données, l'interface l'indique explicitement.
+
+% ---------------------------------------------------------------------------
+\section{Architecture technique}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0.7cm and 0.6cm, box/.style={draw=teal, rounded corners, thick, minimum width=4.2cm, minimum height=0.8cm, align=center, font=\small}, arr/.style={-{Stealth}, thick, navy}]
+\node[box] (nav) {Navigateur PC / tablette / mobile};
+\node[box, below=of nav] (proxy) {Reverse proxy HTTPS (Caddy)};
+\node[box, below=of proxy] (ng) {Angular + Tailwind};
+\node[box, below=of ng] (api) {Spring Boot : API, sécurité,\\règles, agents};
+\node[box, below left=of api] (db) {PostgreSQL\\+ stockage privé};
+\node[box, below right=of api] (n8n) {n8n (réseau interne)};
+\node[box, below=of api, yshift=-1.3cm] (ext) {LLM, sources autorisées,\\Gmail, worker Playwright (V2)};
+\draw[arr] (nav) -- (proxy); \draw[arr] (proxy) -- (ng); \draw[arr] (ng) -- (api);
+\draw[arr] (api) -- (db); \draw[arr] (n8n) -- (api); \draw[arr] (api) -- (ext);
+\end{tikzpicture}
+\end{center}
+
+\begin{longtable}{p{3.4cm}p{11.2cm}}
+\toprule
+Composant & Choix \\
+\midrule
+\endhead
+Frontend & Angular (version courante), TypeScript, Tailwind CSS, graphiques open source. \\
+Backend & Spring Boot 3, Java 21, Spring Security (JWT en cookie HttpOnly + CSRF), JPA, Flyway, OpenAPI. \\
+Orchestration & n8n auto-hébergé, workflows génériques versionnés sans secret. \\
+Données & PostgreSQL 16, schéma applicatif \texttt{app} distinct des tables n8n ; stockage privé des documents. \\
+IA & Adaptateur interchangeable : Claude (API), Ollama (serveur dédié) ou génération hors ligne ; plafond de dépenses. \\
+Automatisation & Worker Python + Playwright isolé, uniquement pour les plateformes autorisées (\vdeux). \\
+Déploiement & Docker Compose, VPS Linux, HTTPS, pare-feu, sauvegardes hors serveur. \\
+Qualité & JUnit, tests Angular, Playwright (tests E2E), GitHub Actions. \\
+\bottomrule
+\end{longtable}
+
+% ---------------------------------------------------------------------------
+\section{Modèle de données}
+
+\begin{longtable}{p{4.2cm}p{10.4cm}}
+\toprule
+Entité & Rôle et champs principaux \\
+\midrule
+\endhead
+User, UserProfile, UserPreferences & Compte, profil centralisé, préférences globales (fuseau, langue, devise). \\
+Education, WorkExperience, Skill, Language, Certification, Project & Faits du profil, chacun avec statut confirmé/inconnu. \\
+Document, Resume & Fichiers versionnés ; Resume = CV (pro/académique) avec métadonnées. \\
+Country, Region, City, GeoZone & Référentiels géographiques (ISO 3166-1, continents ; régions et villes extensibles ; zones personnalisées). \\
+OpportunityCategory & Catégories de référence et personnalisées. \\
+Campaign, CampaignCriteria, CampaignSchedule, CampaignDocument & Campagne, critères versionnés, planification, documents autorisés. \\
+CampaignExecution, AgentExecution & Exécutions de campagne et de chaque agent (statut, durées, erreurs, coûts). \\
+OpportunitySource & Sources (API, RSS, page officielle surveillée, import manuel), conditions d'utilisation, état. \\
+Opportunity & Tronc commun : source, identifiant externe, URL canonique, titre, organisation, lieu, dates, statut d'ouverture, empreinte. \\
+JobOpportunity, AcademicOpportunity, ScholarshipOpportunity, TrainingOpportunity & Détails spécifiques (héritage JOINED). \\
+EligibilityRequirement & Exigences structurées (type, valeur, obligatoire/souhaitée, source). \\
+CampaignOpportunity, MatchingResult & Rattachement campagne--opportunité et score détaillé par utilisateur. \\
+Application, ApplicationDocument, ApplicationStatusHistory & Dossier, pièces jointes, historique des transitions. \\
+Message, Interview, Deadline & Échanges, entretiens, échéances (candidature, bourse, rentrée). \\
+Notification, AgentConfiguration, AuditLog & Notifications, configuration des agents par utilisateur/campagne, journal d'audit. \\
+\bottomrule
+\end{longtable}
+
+Contraintes : unicité (source, identifiant externe) ; unicité (utilisateur, opportunité) pour le
+résultat de matching et le dossier ; clé d'idempotence unique par envoi ; suppression en cascade des
+données d'un utilisateur ; isolation par propriétaire à chaque requête ; index sur statut, utilisateur,
+dates, score, pays et catégorie.
+
+% ---------------------------------------------------------------------------
+\section{API REST}
+Contrat OpenAPI. Ressources principales : \texttt{/api/auth}, \texttt{/api/profile},
+\texttt{/api/documents}, \texttt{/api/campaigns} (CRUD, \texttt{/duplicate}, \texttt{/activate},
+\texttt{/pause}, \texttt{/resume}, \texttt{/archive}, \texttt{/run}, \texttt{/executions}),
+\texttt{/api/opportunities} (filtres par famille, catégorie, pays, score, statut d'ouverture),
+\texttt{/api/applications} (création, validation versionnée, envoi idempotent, suivi),
+\texttt{/api/calendar} (entretiens et échéances, export iCalendar), \texttt{/api/agents},
+\texttt{/api/stats}, \texttt{/api/notifications}, \texttt{/api/geo}, \texttt{/api/admin} ; endpoints
+internes \texttt{/internal/*} pour n8n, authentifiés par secret partagé et non exposés.
+Validation des entrées, pagination, codes HTTP cohérents (400, 401, 403, 404, 409, 422, 429, 500),
+identifiant de corrélation.
+
+% ---------------------------------------------------------------------------
+\section{Exigences non fonctionnelles et sécurité}
+\begin{itemize}
+  \item \textbf{Performance} : 95\,\% des lectures API sous 2 s hors appels externes, 10 utilisateurs simultanés en test.
+  \item \textbf{Disponibilité} : objectif indicatif 99\,\% mensuel, dépendant de l'hébergement.
+  \item \textbf{Sécurité} : HTTPS, BCrypt, cookies HttpOnly/Secure, CSRF, limitation de débit, verrouillage après échecs, rôles.
+  \item \textbf{Secrets} : hors Git, jetons OAuth chiffrés (AES-256-GCM), permissions minimales, rotation, aucun secret dans les logs ou prompts.
+  \item \textbf{Documents} : contrôle du type réel et de la taille, stockage non public, analyse antivirus si disponible.
+  \item \textbf{Confidentialité} : consentements distincts (traitement, IA, lecture de boîte, transmission de documents), minimisation, export et suppression ; loi marocaine 09-08 et formalités CNDP, RGPD si applicable.
+  \item \textbf{Injection de consignes} : contenus collectés traités comme données ; aucune instruction collectée ne modifie permissions ou actions.
+  \item \textbf{Sauvegarde} : quotidienne chiffrée, test de restauration mensuel ; RPO 24 h, RTO 4 h.
+  \item \textbf{Accessibilité} : WCAG 2.1 AA. \textbf{Observabilité} : logs structurés, métriques, alertes, suivi des coûts IA.
+  \item \textbf{Conformité des sources} : conditions d'utilisation vérifiées et consignées par source avant activation.
+\end{itemize}
+
+\section{Budget et optimisation}
+Solutions gratuites et open source privilégiées ; développement local gratuit ; fournisseur IA
+interchangeable ; appels limités, cache des extractions par empreinte de contenu, dédoublonnage avant
+analyse ; quotas et plafond mensuel de dépenses IA par utilisateur ; estimation mensuelle affichée.
+Aucun service payant n'est souscrit sans autorisation explicite de la porteuse du projet.
+
+% ---------------------------------------------------------------------------
+\section{Recette}
+Les tests T01 à T14 de la v1.0 sont conservés et étendus :
+\begin{longtable}{p{1.2cm}p{6.4cm}p{7cm}}
+\toprule
+ID & Test & Résultat attendu \\
+\midrule
+\endhead
+T15 & Ajout d'un pays à une campagne active & Pris en compte à l'exécution suivante, sans modification de code ni de workflow. \\
+T16 & Deux campagnes trouvant la même opportunité & Une seule opportunité, rattachée aux deux campagnes ; un seul dossier possible. \\
+T17 & Campagne dont la date de fin est passée & Aucune exécution ; statut « terminée ». \\
+T18 & Pays exclu présent dans un continent inclus & Opportunités du pays exclu écartées. \\
+T19 & Formation dont la date limite est dépassée & Statut « fermée », aucune préparation de dossier. \\
+T20 & Statut d'admission non trouvé sur la source & Statut « à vérifier », aucune affirmation. \\
+T21 & Note ou moyenne absente du profil & Aucune note inventée dans les documents académiques. \\
+T22 & Formulaire exigeant un paiement & Escalade humaine, aucune action de paiement. \\
+T23 & Arrêt d'urgence global & Aucune nouvelle exécution ni envoi ; envois déjà transmis non annulables. \\
+T24 & Plafond de dépenses IA atteint & Génération suspendue, notification, recherche déterministe maintenue. \\
+\bottomrule
+\end{longtable}
+
+\section{Risques}
+\begin{longtable}{p{4cm}p{10.6cm}}
+\toprule
+Risque & Mesure \\
+\midrule
+\endhead
+Peu d'API ouvertes pour les formations et bourses & Pages officielles surveillées avec extraction IA, import manuel par URL, sources ajoutées par l'administrateur après vérification des conditions. \\
+Restrictions des plateformes & Connecteurs désactivables, aucun contournement, import manuel. \\
+Hallucination IA & Faits confirmés uniquement, contrôle déterministe, validation humaine. \\
+Information obsolète (dates, frais) & Date de dernière vérification affichée, statut « à vérifier », re-vérification planifiée. \\
+Spam, réputation & Quotas, ciblage, dédoublonnage, arrêt immédiat. \\
+Coûts IA & Plafond, cache, IA réservée aux étapes utiles. \\
+Fuite de données & Chiffrement, isolation, minimisation, contrôle d'accès. \\
+Offres frauduleuses & Vérification de source et de domaine, aucun paiement. \\
+Complexité du périmètre & Livraison par lots, MVP resserré, fonctions avancées en V2/V3. \\
+\bottomrule
+\end{longtable}
+
+\section{Planning et décisions à valider}
+Le découpage en lots, la priorisation MVP/V2/V3 et les estimations figurent dans
+\texttt{docs/roadmap.md}. Décisions à valider avant réalisation : sources autorisées par famille ;
+fournisseur IA et plafond mensuel ; conservation du nom technique \texttt{jobagent} ; reprise du frontend
+en Tailwind ; mode d'envoi ; quotas ; durées de conservation ; domaine et hébergement ; niveau de
+disponibilité. Les quotas, seuils et durées indiqués sont des hypothèses initiales et non des engagements.
+
+\end{document}

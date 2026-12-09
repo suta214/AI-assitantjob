@@ -1,0 +1,241 @@
+<header class="ob-header">
+  <span class="brand">JobAgent <span>AI</span></span>
+  <span class="spacer"></span>
+  <button type="button" (click)="logout()">Déconnexion</button>
+</header>
+
+<main class="page" id="main">
+  <h1>Bienvenue{{ profile()?.fullName ? ', ' + profile()?.fullName : '' }} !</h1>
+  <p class="muted">Quatre étapes rapides pour configurer votre agent de candidature.</p>
+
+  <nav aria-label="Étapes de configuration">
+    <ol class="stepper">
+      @for (s of steps; track s; let i = $index) {
+        <li [class.done]="i < step()" [class.current]="i === step()" [attr.aria-current]="i === step() ? 'step' : null">
+          {{ i + 1 }}. {{ s }}
+          @if (i < step()) {
+            <span class="visually-hidden">(terminée)</span>
+          }
+        </li>
+      }
+    </ol>
+  </nav>
+
+  <div aria-live="polite" class="visually-hidden">{{ status() }}</div>
+
+  @switch (step()) {
+    @case (0) {
+      <section class="card" aria-labelledby="st-title">
+        <h2 id="st-title" #stepHeading tabindex="-1">Étape 1 — Vos consentements</h2>
+        <p>Vous pouvez modifier ces choix à tout moment dans Paramètres › Confidentialité.</p>
+
+        <div class="consent">
+          <div class="check">
+            <input id="c-data" type="checkbox" [checked]="consents().dataProcessing"
+              (change)="setConsent('dataProcessing', $any($event.target).checked)" aria-describedby="c-data-d" required />
+            <label for="c-data"><strong>Traitement de mes données (obligatoire)</strong></label>
+          </div>
+          <p id="c-data-d">
+            J'accepte que JobAgent AI conserve mon profil, mes documents, mes préférences et l'historique de mes candidatures
+            pour rechercher des offres et préparer mes dossiers. Sans ce consentement, le service ne peut pas fonctionner.
+          </p>
+        </div>
+
+        <div class="consent">
+          <div class="check">
+            <input id="c-ai" type="checkbox" [checked]="consents().aiProcessing"
+              (change)="setConsent('aiProcessing', $any($event.target).checked)" aria-describedby="c-ai-d" />
+            <label for="c-ai"><strong>Traitement par intelligence artificielle</strong></label>
+          </div>
+          <p id="c-ai-d">
+            J'accepte que les éléments <em>confirmés</em> de mon profil et le texte des offres soient transmis à un fournisseur
+            de modèle de langage pour rédiger des brouillons (lettre, e-mail, réponses). Rien n'est envoyé sans ma validation.
+            Sans ce consentement, aucun dossier ne pourra être généré automatiquement.
+          </p>
+        </div>
+
+        <div class="consent">
+          <div class="check">
+            <input id="c-mail" type="checkbox" [checked]="consents().mailboxReading"
+              (change)="setConsent('mailboxReading', $any($event.target).checked)" aria-describedby="c-mail-d" />
+            <label for="c-mail"><strong>Lecture de ma boîte Gmail</strong></label>
+          </div>
+          <p id="c-mail-d">
+            J'autorise JobAgent AI à lire uniquement les réponses aux candidatures envoyées depuis la plateforme, afin de les
+            classer (accusé de réception, refus, entretien…) et de proposer des relances. Nécessite aussi de connecter Gmail.
+          </p>
+        </div>
+
+        @if (!consents().dataProcessing) {
+          <p class="alert alert-info">Le consentement au traitement des données est nécessaire pour continuer.</p>
+        }
+        <div class="actions">
+          <span></span>
+          <button type="button" class="btn btn-primary" (click)="saveConsents()" [disabled]="!canLeaveConsents() || busy()">
+            Continuer
+          </button>
+        </div>
+      </section>
+    }
+
+    @case (1) {
+      <section class="card" aria-labelledby="st-title">
+        <h2 id="st-title" #stepHeading tabindex="-1">Étape 2 — Votre CV</h2>
+        <p>
+          Téléversez votre CV puis cliquez sur « Extraire » : nous vous <strong>proposons</strong> des compétences, langues et
+          coordonnées détectées. Rien n'est ajouté à votre profil sans que vous l'ayez coché.
+        </p>
+      </section>
+
+      <app-documents-section (changed)="onDocuments($event)" />
+
+      <section class="card" aria-labelledby="ex-title">
+        <h2 id="ex-title">Extraction</h2>
+        @if (cvs().length) {
+          <div class="row">
+            <div class="field">
+              <label for="cv-select">CV à analyser</label>
+              <select id="cv-select" [ngModel]="selectedCvId()" (ngModelChange)="selectedCvId.set($event)">
+                @for (cv of cvs(); track cv.id) {
+                  <option [value]="cv.id">{{ cv.filename }} (v{{ cv.version }})</option>
+                }
+              </select>
+            </div>
+            <button type="button" class="btn btn-primary" (click)="extract()" [disabled]="busy() || !selectedCvId()">
+              @if (busy()) {
+                <span class="spinner" aria-hidden="true"></span>
+              }
+              Extraire
+            </button>
+          </div>
+        } @else {
+          <p class="muted">Ajoutez un document de type « CV » ci-dessus pour lancer l'extraction.</p>
+        }
+
+        @if (extraction(); as ex) {
+          <div class="grid grid-2">
+            <fieldset>
+              <legend>Compétences proposées</legend>
+              @if (ex.skills.length) {
+                <button type="button" class="btn btn-link" (click)="selectAllSkills(ex)">Tout cocher</button>
+                <div class="proposals">
+                  @for (s of ex.skills; track s; let i = $index) {
+                    <div class="check">
+                      <input type="checkbox" [id]="'px-sk-' + i" [checked]="selection().skills.includes(s)"
+                        (change)="toggleSkill(s, $any($event.target).checked)" />
+                      <label [for]="'px-sk-' + i">{{ s }}</label>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="muted">Aucune compétence détectée.</p>
+              }
+            </fieldset>
+            <div>
+              <fieldset>
+                <legend>Langues proposées</legend>
+                @for (l of ex.languages; track $index; let i = $index) {
+                  <div class="check">
+                    <input type="checkbox" [id]="'px-lg-' + i" [checked]="selection().languages.includes(i)"
+                      (change)="toggleLanguage(i, $any($event.target).checked)" />
+                    <label [for]="'px-lg-' + i">{{ l.name }} ({{ l.code }}){{ l.level ? ' — ' + l.level : '' }}</label>
+                  </div>
+                } @empty {
+                  <p class="muted">Aucune langue détectée.</p>
+                }
+              </fieldset>
+              @if (ex.emails.length) {
+                <fieldset>
+                  <legend>Adresse e-mail de contact</legend>
+                  <div class="check">
+                    <input type="radio" id="px-em-none" name="px-email" [checked]="!selection().email" (change)="setEmail(null)" />
+                    <label for="px-em-none">Ne pas modifier</label>
+                  </div>
+                  @for (e of ex.emails; track e; let i = $index) {
+                    <div class="check">
+                      <input type="radio" [id]="'px-em-' + i" name="px-email" [checked]="selection().email === e" (change)="setEmail(e)" />
+                      <label [for]="'px-em-' + i">{{ e }}</label>
+                    </div>
+                  }
+                </fieldset>
+              }
+              @if (ex.phones.length) {
+                <fieldset>
+                  <legend>Téléphone</legend>
+                  <div class="check">
+                    <input type="radio" id="px-ph-none" name="px-phone" [checked]="!selection().phone" (change)="setPhone(null)" />
+                    <label for="px-ph-none">Ne pas modifier</label>
+                  </div>
+                  @for (ph of ex.phones; track ph; let i = $index) {
+                    <div class="check">
+                      <input type="radio" [id]="'px-ph-' + i" name="px-phone" [checked]="selection().phone === ph" (change)="setPhone(ph)" />
+                      <label [for]="'px-ph-' + i">{{ ph }}</label>
+                    </div>
+                  }
+                </fieldset>
+              }
+            </div>
+          </div>
+          @if (ex.textPreview) {
+            <details>
+              <summary>Aperçu du texte extrait</summary>
+              <pre class="plain-text small">{{ ex.textPreview }}</pre>
+            </details>
+          }
+          <div class="row">
+            <button type="button" class="btn btn-primary" (click)="addSelection()"
+              [disabled]="!selection().skills.length && !selection().languages.length && !selection().email && !selection().phone">
+              Ajouter la sélection au profil
+            </button>
+            @if (added()) {
+              <span class="badge badge-success" role="status">Ajouté — à vérifier à l'étape suivante</span>
+            }
+          </div>
+        }
+
+        <div class="actions">
+          <button type="button" class="btn" (click)="back()">Retour</button>
+          <div class="row">
+            <button type="button" class="btn btn-link" (click)="skipCv()">Passer cette étape</button>
+            <button type="button" class="btn btn-primary" (click)="skipCv()">Continuer</button>
+          </div>
+        </div>
+      </section>
+    }
+
+    @case (2) {
+      <section class="card" aria-labelledby="st-title">
+        <h2 id="st-title" #stepHeading tabindex="-1">Étape 3 — Votre profil</h2>
+        <p>Vérifiez et complétez votre profil. Marquez « Inconnu » ce que vous ne pouvez pas affirmer avec certitude.</p>
+        @if (profile(); as p) {
+          <form (ngSubmit)="saveProfile()" aria-label="Profil">
+            <app-profile-form [profile]="p" />
+            <div class="actions">
+              <button type="button" class="btn" (click)="back()">Retour</button>
+              <button type="submit" class="btn btn-primary" [disabled]="busy()">Enregistrer et continuer</button>
+            </div>
+          </form>
+        } @else {
+          <p class="muted">Chargement…</p>
+        }
+      </section>
+    }
+
+    @case (3) {
+      <section class="card" aria-labelledby="st-title">
+        <h2 id="st-title" #stepHeading tabindex="-1">Étape 4 — Vos préférences de recherche</h2>
+        @if (prefs(); as pr) {
+          <form (ngSubmit)="finish()" aria-label="Préférences">
+            <app-preferences-form [prefs]="pr" />
+            <div class="actions">
+              <button type="button" class="btn" (click)="back()">Retour</button>
+              <button type="submit" class="btn btn-primary" [disabled]="busy()">Terminer</button>
+            </div>
+          </form>
+        } @else {
+          <p class="muted">Chargement…</p>
+        }
+      </section>
+    }
+  }
+</main>

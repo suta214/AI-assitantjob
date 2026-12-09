@@ -1,0 +1,135 @@
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--navy);
+  color: #fff;
+  padding: 0.5rem 1rem;
+  min-height: 3.5rem;
+}
+.brand {
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.15rem;
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+.brand span {
+  color: #7fd8d9;
+}
+.menu-btn,
+.logout {
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 6px;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.75rem;
+  font: inherit;
+  cursor: pointer;
+}
+.menu-btn {
+  font-size: 1.25rem;
+}
+.logout:hover,
+.menu-btn:hover {
+  background: var(--navy-light);
+}
+.bell {
+  position: relative;
+  color: #fff;
+  text-decoration: none;
+  font-size: 1.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+}
+.bell-count {
+  position: absolute;
+  top: -0.15rem;
+  right: -0.3rem;
+  background: #d62828;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 0.05rem 0.35rem;
+  min-width: 1.2rem;
+  text-align: center;
+}
+.user-name {
+  display: none;
+  font-size: 0.9rem;
+  color: #dce3ec;
+}
+.layout {
+  display: flex;
+  min-height: calc(100vh - 3.5rem);
+}
+.sidebar {
+  display: none;
+  position: fixed;
+  top: 3.5rem;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
+  background: #fff;
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+.sidebar.open {
+  display: block;
+}
+.sidebar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0.75rem 0.5rem;
+}
+.sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+.sidebar a:hover {
+  background: var(--neutral-bg);
+}
+.sidebar a.active {
+  background: var(--accent-soft);
+  color: var(--navy);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+.nav-icon {
+  width: 1.25rem;
+  text-align: center;
+}
+.content {
+  flex: 1;
+  min-width: 0;
+}
+.content:focus {
+  outline: none;
+}
+@media (min-width: 960px) {
+  .menu-btn {
+    display: none;
+  }
+  .user-name {
+    display: inline;
+  }
+  .sidebar {
+    display: block;
+    position: sticky;
+    top: 3.5rem;
+    height: calc(100vh - 3.5rem);
+    width: 250px;
+    flex-shrink: 0;
+  }
+}
