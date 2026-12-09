@@ -82,117 +82,21 @@
       <section class="card" aria-labelledby="st-title">
         <h2 id="st-title" #stepHeading tabindex="-1">Étape 2 — Votre CV</h2>
         <p>
-          Téléversez votre CV puis cliquez sur « Extraire » : nous vous <strong>proposons</strong> des compétences, langues et
-          coordonnées détectées. Rien n'est ajouté à votre profil sans que vous l'ayez coché.
+          Téléversez votre CV : votre profil (coordonnées, expériences, formations, compétences, langues) est
+          <strong>pré-rempli automatiquement</strong>. Vous vérifierez et corrigerez chaque élément à l'étape suivante.
         </p>
       </section>
 
-      <app-documents-section (changed)="onDocuments($event)" />
+      @if (profile(); as p) {
+        <app-cv-autofill [profile]="p" [documents]="cvDocs()" (applied)="onAutofill()" />
+      }
 
-      <section class="card" aria-labelledby="ex-title">
-        <h2 id="ex-title">Extraction</h2>
-        @if (cvs().length) {
-          <div class="row">
-            <div class="field">
-              <label for="cv-select">CV à analyser</label>
-              <select id="cv-select" [ngModel]="selectedCvId()" (ngModelChange)="selectedCvId.set($event)">
-                @for (cv of cvs(); track cv.id) {
-                  <option [value]="cv.id">{{ cv.filename }} (v{{ cv.version }})</option>
-                }
-              </select>
-            </div>
-            <button type="button" class="btn btn-primary" (click)="extract()" [disabled]="busy() || !selectedCvId()">
-              @if (busy()) {
-                <span class="spinner" aria-hidden="true"></span>
-              }
-              Extraire
-            </button>
-          </div>
-        } @else {
-          <p class="muted">Ajoutez un document de type « CV » ci-dessus pour lancer l'extraction.</p>
-        }
+      <details class="card">
+        <summary>Autres documents (lettres, certificats…) — facultatif</summary>
+        <app-documents-section (changed)="onDocuments($event)" />
+      </details>
 
-        @if (extraction(); as ex) {
-          <div class="grid grid-2">
-            <fieldset>
-              <legend>Compétences proposées</legend>
-              @if (ex.skills.length) {
-                <button type="button" class="btn btn-link" (click)="selectAllSkills(ex)">Tout cocher</button>
-                <div class="proposals">
-                  @for (s of ex.skills; track s; let i = $index) {
-                    <div class="check">
-                      <input type="checkbox" [id]="'px-sk-' + i" [checked]="selection().skills.includes(s)"
-                        (change)="toggleSkill(s, $any($event.target).checked)" />
-                      <label [for]="'px-sk-' + i">{{ s }}</label>
-                    </div>
-                  }
-                </div>
-              } @else {
-                <p class="muted">Aucune compétence détectée.</p>
-              }
-            </fieldset>
-            <div>
-              <fieldset>
-                <legend>Langues proposées</legend>
-                @for (l of ex.languages; track $index; let i = $index) {
-                  <div class="check">
-                    <input type="checkbox" [id]="'px-lg-' + i" [checked]="selection().languages.includes(i)"
-                      (change)="toggleLanguage(i, $any($event.target).checked)" />
-                    <label [for]="'px-lg-' + i">{{ l.name }} ({{ l.code }}){{ l.level ? ' — ' + l.level : '' }}</label>
-                  </div>
-                } @empty {
-                  <p class="muted">Aucune langue détectée.</p>
-                }
-              </fieldset>
-              @if (ex.emails.length) {
-                <fieldset>
-                  <legend>Adresse e-mail de contact</legend>
-                  <div class="check">
-                    <input type="radio" id="px-em-none" name="px-email" [checked]="!selection().email" (change)="setEmail(null)" />
-                    <label for="px-em-none">Ne pas modifier</label>
-                  </div>
-                  @for (e of ex.emails; track e; let i = $index) {
-                    <div class="check">
-                      <input type="radio" [id]="'px-em-' + i" name="px-email" [checked]="selection().email === e" (change)="setEmail(e)" />
-                      <label [for]="'px-em-' + i">{{ e }}</label>
-                    </div>
-                  }
-                </fieldset>
-              }
-              @if (ex.phones.length) {
-                <fieldset>
-                  <legend>Téléphone</legend>
-                  <div class="check">
-                    <input type="radio" id="px-ph-none" name="px-phone" [checked]="!selection().phone" (change)="setPhone(null)" />
-                    <label for="px-ph-none">Ne pas modifier</label>
-                  </div>
-                  @for (ph of ex.phones; track ph; let i = $index) {
-                    <div class="check">
-                      <input type="radio" [id]="'px-ph-' + i" name="px-phone" [checked]="selection().phone === ph" (change)="setPhone(ph)" />
-                      <label [for]="'px-ph-' + i">{{ ph }}</label>
-                    </div>
-                  }
-                </fieldset>
-              }
-            </div>
-          </div>
-          @if (ex.textPreview) {
-            <details>
-              <summary>Aperçu du texte extrait</summary>
-              <pre class="plain-text small">{{ ex.textPreview }}</pre>
-            </details>
-          }
-          <div class="row">
-            <button type="button" class="btn btn-primary" (click)="addSelection()"
-              [disabled]="!selection().skills.length && !selection().languages.length && !selection().email && !selection().phone">
-              Ajouter la sélection au profil
-            </button>
-            @if (added()) {
-              <span class="badge badge-success" role="status">Ajouté — à vérifier à l'étape suivante</span>
-            }
-          </div>
-        }
-
+      <section class="card" aria-label="Navigation">
         <div class="actions">
           <button type="button" class="btn" (click)="back()">Retour</button>
           <div class="row">

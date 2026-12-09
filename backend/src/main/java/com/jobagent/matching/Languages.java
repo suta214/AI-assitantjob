@@ -30,6 +30,16 @@ public final class Languages {
         lang("it", "Italien", "italian", "italien", "italienisch");
         lang("nl", "Neerlandais", "dutch", "neerlandais", "niederlandisch", "nederlands");
         lang("pt", "Portugais", "portuguese", "portugais", "portugiesisch");
+        lang("tr", "Turc", "turkish", "turc", "turkisch", "turkce");
+        lang("ru", "Russe", "russian", "russe", "russisch");
+        lang("zh", "Chinois", "chinese", "chinois", "chinesisch", "mandarin");
+        lang("ja", "Japonais", "japanese", "japonais", "japanisch");
+        lang("ko", "Coreen", "korean", "coreen", "koreanisch");
+        lang("pl", "Polonais", "polish", "polonais", "polnisch");
+        lang("sv", "Suedois", "swedish", "suedois", "schwedisch");
+        lang("ro", "Roumain", "romanian", "roumain", "rumanisch");
+        lang("hi", "Hindi", "hindi");
+        lang("zgh", "Amazighe", "amazigh", "amazighe", "tamazight", "berbere", "berber", "tachelhit", "tarifit");
     }
 
     private Languages() {}
@@ -64,16 +74,48 @@ public final class Languages {
         return null;
     }
 
+    private static final String SEPARATORS = ",;|\u2022\n";
+
+    /** Fin du segment qui suit une mention : separateur, ou ligne suivante si le niveau est ecrit en dessous. */
+    private static int segmentEnd(String folded, int end) {
+        int limit = Math.min(folded.length(), end + 40);
+        for (int i = end; i < limit; i++) {
+            char c = folded.charAt(i);
+            if (c == '\n' && folded.substring(end, i).replaceAll("[\\s:\\-()]", "").isEmpty()) continue;
+            if (SEPARATORS.indexOf(c) >= 0) return i;
+        }
+        return limit;
+    }
+
     /** Langues mentionnees avec leur niveau eventuel (utilise pour l'extraction de CV et le controle des faits). */
     public static List<Mention> mentions(String text) {
         String folded = Text.fold(text);
         List<Mention> result = new ArrayList<>();
+        // Positions de toutes les mentions, pour que le niveau d'une langue ne soit pas lu sur sa voisine
+        // (« Francais courant, Anglais B2, Allemand A2 »).
+        TreeMap<Integer, Integer> spans = new TreeMap<>();
+        Map<String, int[]> first = new LinkedHashMap<>();
         for (var e : PATTERNS.entrySet()) {
             Matcher m = e.getValue().matcher(folded);
-            if (m.find()) {
-                String window = folded.substring(Math.max(0, m.start() - 40), Math.min(folded.length(), m.end() + 40));
-                result.add(new Mention(e.getKey(), levelIn(window)));
+            boolean found = false;
+            while (m.find()) {
+                spans.put(m.start(), m.end());
+                if (!found) first.put(e.getKey(), new int[]{m.start(), m.end()});
+                found = true;
             }
+        }
+        for (var e : first.entrySet()) {
+            int s = e.getValue()[0], end = e.getValue()[1];
+            int from = Math.max(0, s - 40);
+            for (int i = s - 1; i >= from; i--) {
+                if (SEPARATORS.indexOf(folded.charAt(i)) >= 0) { from = i + 1; break; }
+            }
+            var prev = spans.lowerEntry(s);
+            if (prev != null && prev.getValue() > from) from = Math.min(prev.getValue(), s);
+            int to = segmentEnd(folded, end);
+            var next = spans.higherEntry(s);
+            if (next != null && next.getKey() < to) to = next.getKey();
+            result.add(new Mention(e.getKey(), levelIn(folded.substring(from, Math.max(from, to)))));
         }
         return result;
     }

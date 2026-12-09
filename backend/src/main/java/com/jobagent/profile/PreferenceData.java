@@ -14,7 +14,7 @@ public record PreferenceData(
         @Size(max = 10) List<ContractType> contractTypes,
         @Min(0) Integer minSalary,
         @Size(max = 3) String salaryCurrency,
-        @Size(max = 10) List<@Pattern(regexp = "^[a-z]{2}$") String> languages,
+        @Size(max = 10) List<@Pattern(regexp = "^[a-z]{2,3}$") String> languages,
         @Min(0) @Max(40) Integer maxExperienceYears,
         boolean needsVisaSponsorship,
         @Size(max = 100) List<@Size(max = 200) String> excludedCompanies,

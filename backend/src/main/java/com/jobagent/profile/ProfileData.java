@@ -33,7 +33,7 @@ public record ProfileData(
                         @Pattern(regexp = "^(BEGINNER|INTERMEDIATE|ADVANCED|EXPERT)$") String level,
                         @NotNull FactStatus status) {}
 
-    public record Language(@NotBlank @Pattern(regexp = "^[a-z]{2}$") String code,
+    public record Language(@NotBlank @Pattern(regexp = "^[a-z]{2,3}$") String code,
                            @Size(max = 60) String name,
                            @Pattern(regexp = "^(A1|A2|B1|B2|C1|C2|NATIVE)$") String level,
                            boolean certified,

@@ -97,7 +97,9 @@ public class DocumentService {
         List<String> skills = new ArrayList<>(SkillVocabulary.find(text));
         List<CvExtraction.Lang> langs = Languages.mentions(text).stream()
                 .map(m -> new CvExtraction.Lang(m.code(), Languages.name(m.code()), m.level())).toList();
-        return new CvExtraction(skills, langs, distinct(EMAIL.matcher(text)), distinct(PHONE.matcher(text)),
+        CvParser.Parsed parsed = CvParser.parse(text);
+        return new CvExtraction(parsed.fullName(), parsed.headline(), parsed.linkedin(), skills, langs,
+                distinct(EMAIL.matcher(text)), distinct(PHONE.matcher(text)), parsed.education(), parsed.experiences(),
                 text.strip().replaceAll("\\s+", " ").substring(0, Math.min(1500, text.strip().replaceAll("\\s+", " ").length())));
     }
 

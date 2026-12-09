@@ -5,22 +5,21 @@ import { forkJoin, of, switchMap } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../core/api/auth.service';
 import { ConsentsService } from '../../core/api/consents.service';
-import { DocumentsService } from '../../core/api/documents.service';
 import { normalizePreferences, PreferencesService } from '../../core/api/preferences.service';
 import { normalizeProfile, ProfileService } from '../../core/api/profile.service';
 import { AuthStore } from '../../core/auth.store';
-import { Consents, CvExtraction, DocumentFile, Preferences, Profile } from '../../core/models';
+import { Consents, DocumentFile, Preferences, Profile } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { DocumentsSection } from '../profile/documents-section';
+import { CvAutofill } from '../profile/cv-autofill';
 import { ProfileForm } from '../profile/profile-form';
 import { PreferencesForm, preferencesError } from '../preferences/preferences-form';
-import { applyExtraction, ExtractionSelection } from './extraction';
 
 const STEPS = ['Consentements', 'CV', 'Profil', 'Préférences'] as const;
 
 @Component({
   selector: 'app-onboarding',
-  imports: [FormsModule, ProfileForm, PreferencesForm, DocumentsSection],
+  imports: [FormsModule, ProfileForm, PreferencesForm, DocumentsSection, CvAutofill],
   templateUrl: './onboarding.html',
   styleUrl: './onboarding.css',
 })
@@ -28,7 +27,6 @@ export class OnboardingPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly store = inject(AuthStore);
   private readonly consentsApi = inject(ConsentsService);
-  private readonly docsApi = inject(DocumentsService);
   private readonly profileApi = inject(ProfileService);
   private readonly prefsApi = inject(PreferencesService);
   private readonly toasts = inject(ToastService);
@@ -44,11 +42,7 @@ export class OnboardingPage implements OnInit {
   protected readonly profile = signal<Profile | null>(null);
   protected readonly prefs = signal<Preferences | null>(null);
 
-  protected readonly cvs = signal<DocumentFile[]>([]);
-  protected readonly selectedCvId = signal<string | null>(null);
-  protected readonly extraction = signal<CvExtraction | null>(null);
-  protected readonly selection = signal<ExtractionSelection>({ skills: [], languages: [], email: null, phone: null });
-  protected readonly added = signal(false);
+  protected readonly cvDocs = signal<DocumentFile[] | null>(null);
 
   protected readonly canLeaveConsents = computed(() => this.consents().dataProcessing);
 
@@ -65,11 +59,13 @@ export class OnboardingPage implements OnInit {
   }
 
   protected onDocuments(list: DocumentFile[]): void {
-    const cvs = list.filter((d) => d.type === 'CV').sort((a, b) => b.version - a.version);
-    this.cvs.set(cvs);
-    if (cvs.length && !cvs.some((c) => c.id === this.selectedCvId())) {
-      this.selectedCvId.set(cvs[0].id);
-    }
+    this.cvDocs.set(list);
+  }
+
+  /** Nouvelle référence du profil pour réafficher les éléments ajoutés depuis le CV. */
+  protected onAutofill(): void {
+    const p = this.profile();
+    if (p) this.profile.set({ ...p });
   }
 
   protected setConsent(key: 'dataProcessing' | 'aiProcessing' | 'mailboxReading', value: boolean): void {
@@ -97,64 +93,6 @@ export class OnboardingPage implements OnInit {
       },
       error: () => this.busy.set(false),
     });
-  }
-
-  protected extract(): void {
-    const id = this.selectedCvId();
-    if (!id) return;
-    this.busy.set(true);
-    this.status.set('Extraction du CV en cours…');
-    this.added.set(false);
-    this.docsApi.extract(id).subscribe({
-      next: (ex) => {
-        this.busy.set(false);
-        this.extraction.set(ex);
-        this.selection.set({ skills: [], languages: [], email: null, phone: null });
-        this.status.set(
-          `Extraction terminée : ${ex.skills.length} compétence(s), ${ex.languages.length} langue(s) proposée(s). Rien n'a encore été ajouté.`,
-        );
-      },
-      error: () => {
-        this.busy.set(false);
-        this.status.set("L'extraction a échoué.");
-      },
-    });
-  }
-
-  protected toggleSkill(skill: string, checked: boolean): void {
-    this.selection.update((s) => ({
-      ...s,
-      skills: checked ? [...s.skills, skill] : s.skills.filter((x) => x !== skill),
-    }));
-  }
-
-  protected toggleLanguage(index: number, checked: boolean): void {
-    this.selection.update((s) => ({
-      ...s,
-      languages: checked ? [...s.languages, index] : s.languages.filter((x) => x !== index),
-    }));
-  }
-
-  protected setEmail(email: string | null): void {
-    this.selection.update((s) => ({ ...s, email }));
-  }
-
-  protected setPhone(phone: string | null): void {
-    this.selection.update((s) => ({ ...s, phone }));
-  }
-
-  protected selectAllSkills(ex: CvExtraction): void {
-    this.selection.update((s) => ({ ...s, skills: [...ex.skills] }));
-  }
-
-  protected addSelection(): void {
-    const ex = this.extraction();
-    const p = this.profile();
-    if (!ex || !p) return;
-    const count = applyExtraction(p, ex, this.selection());
-    this.added.set(true);
-    this.status.set(`${count} élément(s) ajouté(s) au profil. Vérifiez-les à l'étape suivante.`);
-    this.toasts.success('Éléments ajoutés au profil', `${count} élément(s) — vous pourrez les modifier à l'étape suivante.`);
   }
 
   protected skipCv(): void {

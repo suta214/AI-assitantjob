@@ -72,7 +72,7 @@ export const REMOTE_TYPE_LABELS: Record<RemoteType, string> = {
 export const VISA_LABELS: Record<VisaStatus, string> = {
   CONFIRMED: 'Confirmé',
   REFUSED: 'Refusé',
-  UNKNOWN: 'Inconnu',
+  UNKNOWN: 'À vérifier',
 };
 
 export const DECISION_LABELS: Record<Decision, string> = {
@@ -104,7 +104,7 @@ export const CRITERION_STATUS_ICONS: Record<CriterionStatus, string> = {
 
 export const FACT_STATUS_LABELS: Record<FactStatus, string> = {
   CONFIRMED: 'Confirmé',
-  UNKNOWN: 'Inconnu',
+  UNKNOWN: 'À vérifier',
 };
 
 export const WORK_AUTH_LABELS: Record<WorkAuthStatus, string> = {
@@ -224,15 +224,48 @@ export function countryName(code: string | null | undefined): string {
   return found ? found.name : code.toUpperCase();
 }
 
-export const COMMON_LANGUAGES: { code: string; name: string }[] = [
+export const LANGUAGES: { code: string; name: string }[] = [
   { code: 'fr', name: 'Français' },
   { code: 'en', name: 'Anglais' },
-  { code: 'de', name: 'Allemand' },
   { code: 'ar', name: 'Arabe' },
+  { code: 'zgh', name: 'Amazighe' },
+  { code: 'de', name: 'Allemand' },
   { code: 'es', name: 'Espagnol' },
-  { code: 'nl', name: 'Néerlandais' },
   { code: 'it', name: 'Italien' },
+  { code: 'pt', name: 'Portugais' },
+  { code: 'nl', name: 'Néerlandais' },
+  { code: 'tr', name: 'Turc' },
+  { code: 'ru', name: 'Russe' },
+  { code: 'zh', name: 'Chinois' },
+  { code: 'ja', name: 'Japonais' },
+  { code: 'ko', name: 'Coréen' },
+  { code: 'hi', name: 'Hindi' },
+  { code: 'pl', name: 'Polonais' },
+  { code: 'ro', name: 'Roumain' },
+  { code: 'sv', name: 'Suédois' },
+  { code: 'no', name: 'Norvégien' },
+  { code: 'da', name: 'Danois' },
+  { code: 'fi', name: 'Finnois' },
+  { code: 'el', name: 'Grec' },
+  { code: 'cs', name: 'Tchèque' },
+  { code: 'hu', name: 'Hongrois' },
+  { code: 'uk', name: 'Ukrainien' },
+  { code: 'he', name: 'Hébreu' },
+  { code: 'fa', name: 'Persan' },
+  { code: 'ur', name: 'Ourdou' },
+  { code: 'id', name: 'Indonésien' },
+  { code: 'ms', name: 'Malais' },
+  { code: 'th', name: 'Thaï' },
+  { code: 'vi', name: 'Vietnamien' },
+  { code: 'sw', name: 'Swahili' },
 ];
+
+/** Alias conservé pour les écrans existants. */
+export const COMMON_LANGUAGES = LANGUAGES;
+
+export function languageName(code: string): string {
+  return LANGUAGES.find((l) => l.code === code)?.name ?? code;
+}
 
 export const COMMON_TIMEZONES = [
   'Africa/Casablanca',

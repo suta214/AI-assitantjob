@@ -80,14 +80,18 @@
   <legend>Langues</legend>
   @for (l of p.languages; track $index; let i = $index) {
     <div class="item-card">
-      <div class="form-grid cols-3">
+      <div class="form-grid cols-2">
         <div class="field">
           <label [for]="'lg-name-' + i">Langue</label>
-          <input [id]="'lg-name-' + i" type="text" [(ngModel)]="l.name" placeholder="Ex. Allemand" />
-        </div>
-        <div class="field">
-          <label [for]="'lg-code-' + i">Code ISO 639-1</label>
-          <input [id]="'lg-code-' + i" type="text" maxlength="3" [(ngModel)]="l.code" placeholder="de" />
+          <select [id]="'lg-name-' + i" [ngModel]="l.code" (ngModelChange)="setLanguage(l, $event)">
+            <option value="" disabled>Choisir une langue…</option>
+            @if (l.code && !isKnownLanguage(l.code)) {
+              <option [value]="l.code">{{ l.name || l.code }}</option>
+            }
+            @for (opt of languageOptions; track opt.code) {
+              <option [value]="opt.code">{{ opt.name }}</option>
+            }
+          </select>
         </div>
         <div class="field">
           <label [for]="'lg-level-' + i">Niveau (CECRL)</label>

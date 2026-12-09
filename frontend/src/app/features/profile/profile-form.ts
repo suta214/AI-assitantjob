@@ -5,10 +5,11 @@ import {
   CURRENCIES,
   LANGUAGE_LEVEL_LABELS,
   LANGUAGE_LEVELS,
+  LANGUAGES,
   SKILL_LEVEL_LABELS,
   WORK_AUTH_LABELS,
 } from '../../core/labels';
-import { Profile, SkillLevel, WorkAuthStatus } from '../../core/models';
+import { Language, Profile, SkillLevel, WorkAuthStatus } from '../../core/models';
 import { ChipsInput } from '../../shared/chips-input';
 import { FactStatusToggle } from '../../shared/fact-status';
 
@@ -36,6 +37,16 @@ export class ProfileForm {
   protected readonly languageLevels = LANGUAGE_LEVELS;
   protected readonly languageLevelLabels = LANGUAGE_LEVEL_LABELS;
   protected readonly workAuthStatuses = Object.entries(WORK_AUTH_LABELS) as [WorkAuthStatus, string][];
+  protected readonly languageOptions = LANGUAGES;
+
+  protected isKnownLanguage(code: string): boolean {
+    return LANGUAGES.some((l) => l.code === code);
+  }
+
+  protected setLanguage(l: Language, code: string): void {
+    l.code = code;
+    l.name = LANGUAGES.find((x) => x.code === code)?.name ?? code;
+  }
 
   protected addSkill(): void {
     this.profile().skills.push({ name: '', level: null, status: 'CONFIRMED' });

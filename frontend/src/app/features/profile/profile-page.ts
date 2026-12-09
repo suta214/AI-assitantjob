@@ -3,14 +3,15 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { normalizeProfile, ProfileService } from '../../core/api/profile.service';
 import { AuthStore } from '../../core/auth.store';
-import { Profile } from '../../core/models';
+import { DocumentFile, Profile } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
+import { CvAutofill } from './cv-autofill';
 import { DocumentsSection } from './documents-section';
 import { ProfileForm } from './profile-form';
 
 @Component({
   selector: 'app-profile-page',
-  imports: [FormsModule, DatePipe, ProfileForm, DocumentsSection],
+  imports: [FormsModule, DatePipe, ProfileForm, DocumentsSection, CvAutofill],
   template: `
     <div class="page">
       <div class="page-header">
@@ -21,6 +22,7 @@ import { ProfileForm } from './profile-form';
       </div>
       <div aria-live="polite" class="visually-hidden">{{ status() }}</div>
       @if (profile(); as p) {
+        <app-cv-autofill [profile]="p" [documents]="docs()" (applied)="refresh()" />
         <form class="card" (ngSubmit)="save()" aria-label="Formulaire du profil">
           <app-profile-form [profile]="p" />
           <div class="row end">
@@ -35,7 +37,7 @@ import { ProfileForm } from './profile-form';
       } @else {
         <p class="card empty">Chargement du profil…</p>
       }
-      <app-documents-section />
+      <app-documents-section (changed)="docs.set($event)" />
     </div>
   `,
 })
@@ -47,6 +49,13 @@ export class ProfilePage implements OnInit {
   protected readonly profile = signal<Profile | null>(null);
   protected readonly saving = signal(false);
   protected readonly status = signal('');
+  protected readonly docs = signal<DocumentFile[] | null>(null);
+
+  /** Nouvelle référence pour que le formulaire réaffiche les éléments ajoutés. */
+  protected refresh(): void {
+    const p = this.profile();
+    if (p) this.profile.set({ ...p });
+  }
 
   ngOnInit(): void {
     this.api.get().subscribe({

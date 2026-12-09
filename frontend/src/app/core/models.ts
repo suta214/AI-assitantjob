@@ -196,10 +196,15 @@ export interface DocumentFile {
 }
 
 export interface CvExtraction {
+  fullName: string | null;
+  headline: string | null;
+  linkedin: string | null;
   skills: string[];
   languages: { code: string; name: string; level: LanguageLevel | null }[];
   emails: string[];
   phones: string[];
+  education: { degree: string; school: string; field: string; year: number | null }[];
+  experiences: { title: string; company: string; location: string; startDate: string | null; endDate: string | null; description: string }[];
   textPreview: string;
 }
 
