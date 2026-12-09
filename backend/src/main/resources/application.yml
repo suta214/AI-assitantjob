@@ -52,6 +52,10 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    # SMTP systeme optionnel : verifie seulement s.il est configure.
+    mail:
+      enabled: ${JOBAGENT_SMTP_HEALTH:false}
 
 springdoc:
   api-docs:

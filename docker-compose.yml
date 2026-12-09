@@ -49,6 +49,36 @@ services:
     volumes:
       - n8n_data:/home/node/.n8n
 
+  backend:
+    build: ./backend
+    container_name: jobagent-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/jobagent
+      # Rôle dédié, sans accès aux tables n8n (voir database/create-app-role.sql)
+      SPRING_DATASOURCE_USERNAME: jobagent_app
+      SPRING_DATASOURCE_PASSWORD: ${JOBAGENT_DB_PASSWORD:?Set JOBAGENT_DB_PASSWORD in .env}
+      JOBAGENT_JWT_SECRET: ${JOBAGENT_JWT_SECRET:?Set JOBAGENT_JWT_SECRET in .env}
+      JOBAGENT_INTERNAL_TOKEN: ${JOBAGENT_INTERNAL_TOKEN:?Set JOBAGENT_INTERNAL_TOKEN in .env}
+      JOBAGENT_ENCRYPTION_KEY: ${JOBAGENT_ENCRYPTION_KEY:?Set JOBAGENT_ENCRYPTION_KEY in .env}
+      JOBAGENT_ADMIN_EMAIL: ${JOBAGENT_ADMIN_EMAIL:-}
+      JOBAGENT_PUBLIC_URL: ${JOBAGENT_PUBLIC_URL:-http://localhost:4200}
+      JOBAGENT_STORAGE_PATH: /app/data/documents
+      JOBAGENT_AI_PROVIDER: ${JOBAGENT_AI_PROVIDER:-template}
+      # Aucun envoi réel : à changer explicitement, jamais par défaut.
+      JOBAGENT_MAIL_MODE: DRY_RUN
+      # Environnement local uniquement : les liens de réinitialisation sont écrits dans les logs.
+      JOBAGENT_LOG_RESET_LINKS: "true"
+      TZ: UTC
+    volumes:
+      - backend_documents:/app/data/documents
+
 volumes:
   postgres_data:
   n8n_data:
+  backend_documents:

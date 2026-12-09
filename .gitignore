@@ -48,3 +48,4 @@ backend/data/
 
 # Les migrations Flyway font partie du code source
 !backend/src/main/resources/db/migration/*.sql
+!database/*.sql

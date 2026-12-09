@@ -1,0 +1,17 @@
+# Environnement de TEST uniquement : base H2 en memoire, donnees fictives, aucun envoi.
+spring:
+  datasource:
+    url: jdbc:h2:mem:jobagent_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;INIT=CREATE SCHEMA IF NOT EXISTS app
+    username: sa
+    password: ""
+jobagent:
+  security:
+    jwt-secret: dGVzdC1zZWNyZXQtZmljdGlmLXVuaXF1ZW1lbnQtcG91ci1sZXMtdGVzdHMtMDEyMzQ1Njc4OQ==
+    internal-token: jeton-interne-de-test
+    encryption-key: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+  storage:
+    path: ./target/test-documents
+  ai:
+    provider: template
+  mail:
+    mode: DRY_RUN

@@ -1,12 +1,78 @@
 # OpportunityAI — Roadmap et backlog fonctionnel
 
-Version 2.0 — 9 décembre 2026 — **proposition à valider**.
-Référence : [cahier des charges v2.0](cahier-des-charges/opportunityai-cdc.tex), [analyse et plan de migration](plan-migration-opportunityai.md).
+Version 2.1 — 9 décembre 2026 — plan v2.0 validé ; **roadmap optimisée (MVP réduit) à valider**.
+Référence : [cahier des charges v2.0](cahier-des-charges/opportunityai-cdc.tex), [analyse et plan de migration](plan-migration-opportunityai.md), [rapport L0](rapport-L0.md).
 
 Légende : **MVP** = première version utilisable en production personnelle ; **V2** = version suivante ; **V3** = ouverture multi-utilisateur commerciale.
 Les estimations sont en jours de développement effectif, pour une personne assistée, et restent indicatives.
 
-## Vue d'ensemble des lots
+## Roadmap optimisée : MVP réduit en environ 20 jours
+
+Objectif : une première utilisation réelle le plus tôt possible, par un **parcours vertical complet** :
+profil → campagne → collecte réelle → compatibilité → résultats → préparation → validation → envoi → suivi.
+Chaque étape livre un incrément utilisable ; rien n'est « terminé » sans test exécuté.
+
+| Étape | Contenu | Critère de fin vérifiable | Estimation |
+| --- | --- | --- | --- |
+| L0 ✅ | Stabilisation (fait) : Java 21, compilation, rôle BDD séparé de n8n, Docker backend, correctif CSRF, endpoints tableau de bord / notifications / RGPD, 17 tests backend + 5 frontend | Voir [rapport L0](rapport-L0.md) | 1,5 j (réalisé) |
+| S1 | Modèle v2 minimal : `Opportunity` unifiée (famille emploi / académique / bourse / formation, URL officielle, date de collecte, statut ouverte / fermée / à vérifier, date de dernière vérification), `Campaign` + critères versionnés + planification, référentiel pays ISO 3166 + continents, sources typées par famille | Migration V2 appliquée sur PostgreSQL ; tests d'isolation entre utilisateurs | 3 j |
+| S2 | Campagnes API + écrans : liste, assistant de création / modification, duplication, activation / pause / reprise / archivage, sélecteur de pays avec recherche et exclusions, mode (recherche / **assisté par défaut** / automatique), quotas, score minimum | T15 (ajout d'un pays pris en compte sans code), T17 (date de fin), T18 (exclusion prioritaire) | 3 j |
+| S3 | Orchestrateur `/internal/orchestrator/tick` + **un seul** workflow n8n générique + historique d'exécution + arrêt d'urgence + collecte emploi (Arbeitnow, Remotive, RSS) + import manuel par URL (toutes familles) + gestionnaire de sources dans l'interface | Une campagne active produit des opportunités réelles via n8n ; T23 arrêt d'urgence | 3 j |
+| S4 | `AiProvider` (modèles de texte, Gemini, Claude, OpenAI, Ollama), routage selon la sensibilité des données, plafonds jour / mois, limitation des appels, secours ; extraction des pages officielles (universités, bourses, Ausbildung) pour 3 à 5 sources validées | T24 plafond IA ; aucune donnée personnelle vers un fournisseur non autorisé (test) | 2 j |
+| S5 | Matching v2 (emploi et académique : obligatoires / préférences / inconnues), dédoublonnage inter-campagnes, écran Opportunités unique avec filtres par famille | T16 dédoublonnage, T19 date limite dépassée, T20 statut à vérifier | 2 j |
+| S6 | Candidature assistée : génération (modèles ou IA consentie), contrôle anti-invention, validation, envoi email **DRY_RUN** puis Gmail sur autorisation, idempotence, quotas, journal | T21, T22 ; aucun envoi réel en test | 3 j |
+| S7 | Suivi et échéances : statuts et Kanban, dates limites, rappels par notification, vue calendrier (liste) | Rappel généré avant une échéance réelle | 2 j |
+| S8 | Tailwind CSS sur les 9 écrans MVP, test E2E du parcours vertical, sauvegarde et restauration testées, documentation | Parcours complet rejoué sans erreur | 2 j |
+
+Total MVP réduit : **20 jours** (L0 compris : 21,5). Chemin : S1 → S2 → S3 → (S4 ∥ S5) → S6 → S7 → S8 ; le style Tailwind peut avancer en parallèle dès S2.
+
+**Reporté après le MVP réduit** (V2) : agent Mobilité (au-delà de liens officiels), lecture et classification Gmail des réponses, formulaires Playwright, régions / villes GeoNames et zones personnalisées, catégories personnalisées avancées, statistiques avancées et graphiques, pages secondaires (statistiques, administration avancée), mode sombre, PWA.
+
+## Sources proposées (à valider une par une)
+
+Aucune source n'est activée sans ta validation. Pour chacune : vérifier les conditions d'utilisation et `robots.txt`, puis choisir le mode d'accès. Les plateformes qui interdisent l'automatisation restent en **import manuel par lien** ou **alertes email**. Chaque opportunité conserve l'URL officielle, la date de collecte, le statut et la date de dernière vérification.
+
+| Famille | Source | Mode envisagé | Statut |
+| --- | --- | --- | --- |
+| Emploi international | Arbeitnow (API publique) | API | Déjà intégrée |
+| Emploi international | Remotive (API publique) | API | Déjà intégrée |
+| Emploi international | We Work Remotely | RSS | À vérifier |
+| Emploi international | Adzuna | API (clé gratuite) | À vérifier — Maroc non couvert |
+| Emploi international | Jooble | API (clé sur demande) | À vérifier |
+| Emploi Allemagne / Ausbildung | Bundesagentur für Arbeit — Jobsuche | API | À vérifier (statut d'usage à confirmer) |
+| Emploi Maroc | Portail emploi public (emploi-public.ma) | Page officielle surveillée | À vérifier |
+| Emploi Maroc | ANAPEC | Page officielle surveillée ou import manuel | À vérifier |
+| Emploi Maroc | Rekrute, autres job boards privés | Import manuel / alertes email | CGU probablement restrictives |
+| Universités | DAAD — International Programmes | Page officielle surveillée | À vérifier |
+| Universités | Hochschulkompass (HRK) | Page officielle surveillée | À vérifier |
+| Universités | Campus France | Page officielle surveillée | À vérifier |
+| Universités | Universitaly (Italie) | Page officielle surveillée | À vérifier |
+| Universités | Sites officiels des établissements ciblés | Import par URL + revérification | MVP |
+| Bourses | DAAD — base des bourses | Page officielle surveillée | À vérifier |
+| Bourses | Erasmus+ (Commission européenne) | Page officielle surveillée | À vérifier |
+| Bourses | Australia Awards, Chevening, Fulbright, Türkiye Bursları, Stipendium Hungaricum, Eiffel | Page officielle surveillée | À vérifier |
+| Ausbildung / Dual Studium | Make it in Germany (portail officiel) | Page officielle surveillée | À vérifier |
+| Ausbildung | Jobbörse de la Bundesagentur für Arbeit (filtre Ausbildung) | API (voir ci-dessus) | À vérifier |
+| Ausbildung | Bourse des places d'apprentissage des IHK | Page officielle surveillée | À vérifier |
+| Dual Studium | Annuaires privés (ex. wegweiser-duales-studium.de) | Import manuel | CGU à vérifier |
+
+## Fournisseur d'IA : abstraction `AiProvider`
+
+- Fournisseurs : **modèles de texte sans IA** (par défaut), Gemini, Claude, OpenAI, Ollama. Le fournisseur et le modèle sont configurables, sans modification de code.
+- Garde-fous : plafond d'appels par jour et par utilisateur, plafond mensuel de dépense estimée, limitation du débit, chaîne de secours (fournisseur indisponible → fournisseur suivant → modèles de texte).
+- **Routage selon la sensibilité** :
+  - *Données publiques* (texte d'une offre ou d'une page d'université) : tout fournisseur autorisé, y compris une offre gratuite.
+  - *Données personnelles* (CV, diplômes, relevés, profil) : uniquement un fournisseur qui n'utilise pas les données pour l'entraînement, **et** après ton consentement explicite. Sinon, génération par modèles de texte.
+- Constats sur Gemini (documentation officielle consultée le 9 décembre 2026) :
+  - Offre gratuite : Google peut utiliser les contenus pour améliorer ses produits, des relecteurs humains peuvent les lire, et la documentation demande de ne pas y envoyer d'informations personnelles ou confidentielles. Elle est donc limitée aux données publiques.
+  - Offre payante : les contenus ne servent pas à l'entraînement.
+  - Le Maroc figure parmi les régions disponibles.
+  - Les quotas gratuits (requêtes par minute et par jour) ne sont pas publiés : ils ne sont visibles que dans AI Studio, avec un compte. Ils seront relevés à l'activation.
+  - Modèle envisagé pour l'extraction : `gemini-3.5-flash-lite`. En offre payante : 0,30 $ / 2,50 $ par million de jetons en entrée / sortie.
+  - L'en-tête d'authentification et le nom exact du champ de schéma JSON de `generateContent` sont à confirmer au premier appel réel.
+- Aucune clé ni aucun abonnement payant sans ton autorisation.
+
+## Vue d'ensemble des lots (plan initial de 50 jours, conservé pour référence)
 
 | Lot | Contenu | Livrable vérifiable | Estimation |
 | --- | --- | --- | --- |
