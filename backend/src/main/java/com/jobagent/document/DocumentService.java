@@ -66,9 +66,45 @@ public class DocumentService {
         storage.write(key, content);
         Document d = new Document(userId, type, safeName(file.getOriginalFilename(), mime), mime, content.length,
                 version, key, Hashing.sha256(content));
+        if (type.isCv()) d.setLanguage(detectLanguage(content, mime));
         repo.save(d);
         audit.record(userId, "DOCUMENT_UPLOADED", "DOCUMENT", d.getId(), Map.of("type", type.name(), "version", version));
         return d;
+    }
+
+    /** Langue du texte du document, ou null si illisible (PDF scanne) ou indeterminee. */
+    static String detectLanguage(byte[] content, String mime) {
+        try {
+            return com.jobagent.common.TextLanguage.detect(TextExtractor.extract(content, mime));
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Langue choisie par l'utilisatrice (ou effacee). */
+    @Transactional
+    public Document setLanguage(UUID userId, UUID id, String language) {
+        Document d = get(userId, id);
+        String l = language == null || language.isBlank() ? null : language.trim().toLowerCase(java.util.Locale.ROOT);
+        if (l != null && !com.jobagent.common.TextLanguage.SUPPORTED.contains(l)) {
+            throw new ApiException(ErrorCode.VALIDATION, "Langue non prise en charge");
+        }
+        d.setLanguage(l);
+        return d;
+    }
+
+    /** Detection a la demande pour les CV importes avant l'ajout de la langue. */
+    @Transactional
+    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    public void detectMissingLanguages() {
+        for (Document d : repo.findByLanguageIsNull()) {
+            if (!d.getType().isCv()) continue;
+            try {
+                d.setLanguage(detectLanguage(content(d), d.getMimeType()));
+            } catch (RuntimeException ignored) {
+                // fichier absent ou illisible : la langue reste a choisir par l'utilisatrice
+            }
+        }
     }
 
     @Transactional(readOnly = true)

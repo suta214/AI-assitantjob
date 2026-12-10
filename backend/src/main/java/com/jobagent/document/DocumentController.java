@@ -51,6 +51,14 @@ public class DocumentController {
         service.delete(CurrentUser.id(), id);
     }
 
+    public record LanguageRequest(@jakarta.validation.constraints.Size(max = 5) String language) {}
+
+    /** Langue du document (ex. CV en anglais), utilisee pour choisir le CV dans la langue de l'offre. */
+    @PatchMapping("/{id}")
+    public DocumentDto setLanguage(@PathVariable UUID id, @jakarta.validation.Valid @RequestBody LanguageRequest req) {
+        return DocumentDto.of(service.setLanguage(CurrentUser.id(), id, req.language()));
+    }
+
     @PostMapping("/{id}/extract")
     public CvExtraction extract(@PathVariable UUID id) {
         return service.extract(CurrentUser.id(), id);

@@ -17,6 +17,8 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
 
     Optional<Document> findFirstByUserIdAndTypeOrderByVersionDesc(UUID userId, DocumentType type);
 
+    List<Document> findByLanguageIsNull();
+
     @Query("select coalesce(max(d.version), 0) from Document d where d.userId = :userId and d.type = :type")
     int maxVersion(UUID userId, DocumentType type);
 }

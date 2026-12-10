@@ -84,6 +84,19 @@
           <!-- CV : initial vs adapté -->
           <section class="card" aria-labelledby="cv-title">
             <h2 id="cv-title">CV</h2>
+            @if (cvDocs().length > 1) {
+              <div class="field cv-pick">
+                <label for="cv-choice">CV envoyé avec cette candidature</label>
+                <span class="hint" id="cv-choice-hint">Le CV dans la langue de l'offre est choisi automatiquement quand sa langue
+                  est indiquée (Profil et documents). Après un changement, enregistrez puis approuvez de nouveau.</span>
+                <select id="cv-choice" name="cvChoice" [ngModel]="selectedCvId()" (ngModelChange)="chooseCv($event)"
+                  aria-describedby="cv-choice-hint">
+                  @for (d of cvDocs(); track d.id) {
+                    <option [value]="d.id">{{ cvLabel(d) }}</option>
+                  }
+                </select>
+              </div>
+            }
             <div class="cv-compare">
               <div>
                 <h3>CV initial</h3>

@@ -12,6 +12,7 @@ import {
   CONFIRMATION_LABELS,
   CONFIRMATION_SHORT_LABELS,
   countryName,
+  DOCUMENT_LANGUAGE_LABELS,
   DOCUMENT_TYPE_LABELS,
 } from '../../core/labels';
 import {
@@ -198,6 +199,29 @@ export class ApplicationDetailPage implements OnInit {
 
   protected markDirty(): void {
     if (this.editable() && !this.dirty()) this.dirty.set(true);
+  }
+
+  /** CV disponibles (professionnels et académiques), du plus récent au plus ancien. */
+  protected readonly cvDocs = computed(() =>
+    this.documents().filter((d) => d.type === 'CV' || d.type === 'CV_ACADEMIC'));
+
+  protected selectedCvId(): string {
+    const ids = this.edit()?.attachmentIds ?? [];
+    return this.cvDocs().find((d) => ids.includes(d.id))?.id ?? '';
+  }
+
+  protected cvLabel(d: DocumentFile): string {
+    const lang = d.language ? DOCUMENT_LANGUAGE_LABELS[d.language] ?? d.language : 'langue à préciser';
+    return `${d.filename} — ${this.docTypeLabels[d.type]}, ${lang}, v${d.version}`;
+  }
+
+  /** Remplace le CV joint (un seul CV par candidature) ; les autres pièces jointes sont conservées. */
+  protected chooseCv(id: string): void {
+    const e = this.edit();
+    if (!e || !id) return;
+    const cvIds = new Set(this.cvDocs().map((d) => d.id));
+    e.attachmentIds = [id, ...e.attachmentIds.filter((x) => !cvIds.has(x))];
+    this.dirty.set(true);
   }
 
   protected hasAttachment(id: string): boolean {

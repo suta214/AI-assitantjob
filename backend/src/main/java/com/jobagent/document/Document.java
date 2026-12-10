@@ -20,6 +20,7 @@ public class Document {
     private String storageKey;
     private String checksum;
     private Instant createdAt = Instant.now();
+    private String language;
 
     protected Document() {}
 
@@ -45,4 +46,6 @@ public class Document {
     public String getStorageKey() { return storageKey; }
     public String getChecksum() { return checksum; }
     public Instant getCreatedAt() { return createdAt; }
+    public String getLanguage() { return language; }
+    public void setLanguage(String language) { this.language = language; }
 }

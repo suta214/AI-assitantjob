@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DocumentsService } from '../../core/api/documents.service';
-import { DOCUMENT_TYPE_LABELS } from '../../core/labels';
+import { DOCUMENT_LANGUAGE_LABELS, DOCUMENT_TYPE_LABELS } from '../../core/labels';
 import { DocumentFile, DocumentType } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { formatSize, MAX_UPLOAD_BYTES } from '../../core/util';
@@ -74,6 +74,7 @@ export function validateUpload(file: File, type: DocumentType): string | null {
             <tr>
               <th scope="col">Fichier</th>
               <th scope="col">Type</th>
+              <th scope="col">Langue</th>
               <th scope="col">Version</th>
               <th scope="col">Taille</th>
               <th scope="col">Ajouté le</th>
@@ -85,6 +86,17 @@ export function validateUpload(file: File, type: DocumentType): string | null {
               <tr>
                 <td data-label="Fichier">{{ d.filename }}</td>
                 <td data-label="Type">{{ typeLabel(d.type) }}</td>
+                <td data-label="Langue">
+                  @if (d.type === 'CV' || d.type === 'CV_ACADEMIC') {
+                    <select class="lang-select" [ngModel]="d.language ?? ''" (ngModelChange)="setLanguage(d, $event)"
+                      [attr.aria-label]="'Langue du CV ' + d.filename">
+                      <option value="">À préciser</option>
+                      @for (l of languages; track l[0]) { <option [value]="l[0]">{{ l[1] }}</option> }
+                    </select>
+                  } @else {
+                    <span class="muted">—</span>
+                  }
+                </td>
                 <td data-label="Version">v{{ d.version }}</td>
                 <td data-label="Taille">{{ size(d.size) }}</td>
                 <td data-label="Ajouté le">{{ d.createdAt | date: 'dd/MM/yyyy' }}</td>
@@ -101,7 +113,7 @@ export function validateUpload(file: File, type: DocumentType): string | null {
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="empty">{{ loading() ? 'Chargement…' : 'Aucun document pour le moment.' }}</td>
+                <td colspan="7" class="empty">{{ loading() ? 'Chargement…' : 'Aucun document pour le moment.' }}</td>
               </tr>
             }
           </tbody>
@@ -117,7 +129,8 @@ export function validateUpload(file: File, type: DocumentType): string | null {
       </div>
     </app-dialog>
   `,
-  styles: `.upload { margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }`,
+  styles: `.upload { margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+    .lang-select { min-width: 8.5rem; padding: 0.3rem 0.5rem; }`,
 })
 export class DocumentsSection implements OnInit {
   protected readonly docs = inject(DocumentsService);
@@ -127,6 +140,7 @@ export class DocumentsSection implements OnInit {
 
   protected readonly types = Object.entries(DOCUMENT_TYPE_LABELS) as [DocumentType, string][];
   protected readonly documents = signal<DocumentFile[]>([]);
+  protected readonly languages = Object.entries(DOCUMENT_LANGUAGE_LABELS);
   protected readonly loading = signal(true);
   protected readonly type = signal<DocumentType>('CV');
   protected readonly file = signal<File | null>(null);
@@ -198,6 +212,16 @@ export class DocumentsSection implements OnInit {
         this.uploading.set(false);
         this.status.set('Échec du téléversement.');
       },
+    });
+  }
+
+  protected setLanguage(d: DocumentFile, language: string): void {
+    this.docs.setLanguage(d.id, language || null).subscribe({
+      next: (updated) => {
+        this.documents.update((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+        this.toasts.success("Langue du CV enregistrée", updated.filename);
+      },
+      error: () => undefined,
     });
   }
 

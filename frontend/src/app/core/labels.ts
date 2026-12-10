@@ -202,6 +202,16 @@ export const SEARCH_FREQUENCY_LABELS: Record<SearchFrequency, string> = {
   WEEKLY: 'Une fois par semaine',
 };
 
+/** Langues proposées pour un document (CV dans la langue de l'offre). */
+export const DOCUMENT_LANGUAGE_LABELS: Record<string, string> = {
+  fr: 'Français',
+  en: 'Anglais',
+  de: 'Allemand',
+  es: 'Espagnol',
+  it: 'Italien',
+  ar: 'Arabe',
+};
+
 export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
   API: 'API',
   RSS: 'Flux RSS',

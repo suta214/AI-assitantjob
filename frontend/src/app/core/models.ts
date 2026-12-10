@@ -204,6 +204,8 @@ export interface DocumentFile {
   version: number;
   checksum: string;
   createdAt: string;
+  /** Langue du document (fr, en, de, es, it, ar), détectée à l'import ; null si inconnue. */
+  language: string | null;
 }
 
 export interface CvExtraction {

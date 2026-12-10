@@ -109,7 +109,7 @@ public class ApplicationService {
         Application a = new Application(userId, jobId);
         a.setRecipient(job.getRecipientEmail());
         a.setChannel(job.getRecipientEmail() != null ? Channel.EMAIL : Channel.MANUAL);
-        Document cv = pickCv(userId, job.getFamily(), allowedDocs);
+        Document cv = pickCv(userId, job.getFamily(), allowedDocs, language(job));
         if (cv != null) {
             a.setBaseCvId(cv.getId());
             a.setAttachmentIds(List.of(cv.getId()));
@@ -346,14 +346,19 @@ public class ApplicationService {
         a.setRequiredConfirmations(r.requiredConfirmations());
     }
 
-    private Document pickCv(UUID userId, OpportunityFamily family, Collection<UUID> allowedDocs) {
+    /** CV du bon type (professionnel ou academique), de preference dans la langue de l'offre, sinon le plus recent. */
+    Document pickCv(UUID userId, OpportunityFamily family, Collection<UUID> allowedDocs, String offerLanguage) {
         List<DocumentType> order = family == OpportunityFamily.JOB || family == null
                 ? List.of(DocumentType.CV, DocumentType.CV_ACADEMIC) : List.of(DocumentType.CV_ACADEMIC, DocumentType.CV);
         List<Document> candidates = allowedDocs != null && !allowedDocs.isEmpty()
                 ? docRepo.findByIdInAndUserId(allowedDocs, userId) : docRepo.findByUserIdOrderByCreatedAtDesc(userId);
         for (DocumentType t : order) {
+            Comparator<Document> newest = Comparator.comparingInt(Document::getVersion).thenComparing(Document::getCreatedAt);
+            Optional<Document> sameLanguage = candidates.stream().filter(x -> x.getType() == t)
+                    .filter(x -> offerLanguage != null && offerLanguage.equals(x.getLanguage())).max(newest);
+            if (sameLanguage.isPresent()) return sameLanguage.get();
             Optional<Document> d = candidates.stream().filter(x -> x.getType() == t)
-                    .max(Comparator.comparingInt(Document::getVersion).thenComparing(Document::getCreatedAt));
+                    .max(newest);
             if (d.isPresent()) return d.get();
         }
         return null;

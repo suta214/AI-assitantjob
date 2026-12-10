@@ -72,3 +72,8 @@
     grid-template-columns: 1fr;
   }
 }
+
+.cv-pick {
+  margin-bottom: 1rem;
+  max-width: 42rem;
+}

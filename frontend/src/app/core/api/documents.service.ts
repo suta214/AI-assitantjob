@@ -22,6 +22,11 @@ export class DocumentsService {
     return this.http.delete<void>(`/api/documents/${encodeURIComponent(id)}`);
   }
 
+  /** Langue du document (null pour l'effacer). */
+  setLanguage(id: string, language: string | null): Observable<DocumentFile> {
+    return this.http.patch<DocumentFile>(`/api/documents/${encodeURIComponent(id)}`, { language });
+  }
+
   extract(id: string): Observable<CvExtraction> {
     return this.http.post<CvExtraction>(`/api/documents/${encodeURIComponent(id)}/extract`, null);
   }
