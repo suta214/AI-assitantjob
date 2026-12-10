@@ -249,6 +249,29 @@
     <!-- Messages -->
     <app-messages-panel [application]="a" (updated)="apply($event)" (messageAdded)="onMessageAdded($event)" />
 
+    @if (a.status === 'SENT' || a.status === 'REPLIED' || a.status === 'INTERVIEW') {
+      <section class="card" aria-labelledby="iv-title">
+        <h2 id="iv-title">Entretien</h2>
+        <p class="small muted">Indiquez la date dès qu'un entretien est fixé : vous recevrez un rappel la veille.</p>
+        <form class="iv-form" (ngSubmit)="saveInterview()">
+          <div class="field">
+            <label for="iv-at">Date et heure</label>
+            <input id="iv-at" name="interviewAt" type="datetime-local" [(ngModel)]="interviewLocal" required />
+          </div>
+          <div class="field">
+            <label for="iv-note">Lieu, lien ou contact</label>
+            <input id="iv-note" name="interviewNote" type="text" maxlength="500" [(ngModel)]="interviewNote" placeholder="Ex. visio Teams, M. Alami" />
+          </div>
+          <div class="row">
+            <button type="submit" class="btn btn-primary" [disabled]="busy() === 'interview' || !interviewLocal">Enregistrer l'entretien</button>
+            @if (a.interviewAt) {
+              <button type="button" class="btn" (click)="saveInterview(true)" [disabled]="busy() === 'interview'">Retirer</button>
+            }
+          </div>
+        </form>
+      </section>
+    }
+
     <div class="grid grid-2">
       <!-- Notes -->
       <section class="card" aria-labelledby="notes-title">
@@ -292,7 +315,7 @@
           <li>
             <time [attr.datetime]="h.at" class="small muted">{{ h.at | date: 'dd/MM/yyyy HH:mm' }}</time>
             <div>
-              <strong>{{ h.action }}</strong>
+              <strong>{{ actionLabel(h.action) }}</strong>
               @if (h.fromStatus || h.toStatus) {
                 : {{ statusLabel(h.fromStatus) }} → {{ statusLabel(h.toStatus) }}
               }

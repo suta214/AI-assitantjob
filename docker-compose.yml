@@ -70,8 +70,23 @@ services:
       JOBAGENT_PUBLIC_URL: ${JOBAGENT_PUBLIC_URL:-http://localhost:4200}
       JOBAGENT_STORAGE_PATH: /app/data/documents
       JOBAGENT_AI_PROVIDER: ${JOBAGENT_AI_PROVIDER:-template}
-      # Aucun envoi réel : à changer explicitement, jamais par défaut.
-      JOBAGENT_MAIL_MODE: DRY_RUN
+      JOBAGENT_GEMINI_MODEL: ${JOBAGENT_GEMINI_MODEL:-gemini-3.5-flash-lite}
+      JOBAGENT_OPENAI_MODEL: ${JOBAGENT_OPENAI_MODEL:-}
+      JOBAGENT_ANTHROPIC_MODEL: ${JOBAGENT_ANTHROPIC_MODEL:-claude-opus-5-5}
+      JOBAGENT_OLLAMA_URL: ${JOBAGENT_OLLAMA_URL:-http://host.docker.internal:11434}
+      JOBAGENT_OLLAMA_MODEL: ${JOBAGENT_OLLAMA_MODEL:-llama3.1}
+      JOBAGENT_AI_MONTHLY_BUDGET_USD: ${JOBAGENT_AI_MONTHLY_BUDGET_USD:-0}
+      JOBAGENT_AI_PRICE_INPUT_PER_MTOK: ${JOBAGENT_AI_PRICE_INPUT_PER_MTOK:-0}
+      JOBAGENT_AI_PRICE_OUTPUT_PER_MTOK: ${JOBAGENT_AI_PRICE_OUTPUT_PER_MTOK:-0}
+      JOBAGENT_AI_PERSONAL_DATA_ALLOWED: ${JOBAGENT_AI_PERSONAL_DATA_ALLOWED:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # Aucun envoi réel par défaut. GMAIL uniquement sur décision explicite (voir docs/guide-gmail.md).
+      JOBAGENT_MAIL_MODE: ${JOBAGENT_MAIL_MODE:-DRY_RUN}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:4200/api/connectors/gmail/callback}
       # Environnement local uniquement : les liens de réinitialisation sont écrits dans les logs.
       JOBAGENT_LOG_RESET_LINKS: "true"
       TZ: UTC

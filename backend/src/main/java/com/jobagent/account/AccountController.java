@@ -42,6 +42,8 @@ public class AccountController {
         EXPORT.put("preferences", "SELECT data, updated_at FROM app.preferences WHERE user_id = ?");
         EXPORT.put("documents", "SELECT id, type, filename, mime_type, size_bytes, version, created_at FROM app.documents WHERE user_id = ?");
         EXPORT.put("offres_importees", "SELECT id, title, company, canonical_url, collected_at FROM app.job_offers WHERE owner_user_id = ?");
+        EXPORT.put("campagnes", "SELECT id, name, family, status, mode, criteria, criteria_version, schedule, min_score, daily_quota, weekly_quota, document_ids, starts_on, ends_on, created_at, updated_at FROM app.campaigns WHERE user_id = ?");
+        EXPORT.put("executions_campagnes", "SELECT * FROM app.campaign_executions WHERE user_id = ?");
         EXPORT.put("analyses", "SELECT * FROM app.matches WHERE user_id = ?");
         EXPORT.put("candidatures", "SELECT * FROM app.applications WHERE user_id = ?");
         EXPORT.put("notifications", "SELECT * FROM app.notifications WHERE user_id = ?");

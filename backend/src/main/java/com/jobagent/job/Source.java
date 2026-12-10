@@ -22,6 +22,15 @@ public class Source {
     private Instant lastSync;
     private String lastError;
     private Instant createdAt = Instant.now();
+    @Enumerated(EnumType.STRING)
+    private OpportunityFamily family = OpportunityFamily.JOB;
+    /** Source officielle (universite, organisme de financement, administration) : prioritaire. */
+    private boolean official;
+
+    public OpportunityFamily getFamily() { return family; }
+    public void setFamily(OpportunityFamily family) { this.family = family; }
+    public boolean isOfficial() { return official; }
+    public void setOfficial(boolean official) { this.official = official; }
 
     protected Source() {}
 

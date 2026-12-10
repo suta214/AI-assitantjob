@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Connectors, Source } from '../models';
+import { Connectors, Source, SourceCreateRequest, SourcePreviewItem } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class ConnectorsService {
@@ -21,5 +21,19 @@ export class ConnectorsService {
 
   sources(): Observable<Source[]> {
     return this.http.get<Source[]>('/api/sources');
+  }
+
+  /** Administration : ajout d'une source (créée désactivée) et activation / désactivation. */
+  createSource(req: SourceCreateRequest): Observable<Source> {
+    return this.http.post<Source>('/api/admin/sources', req);
+  }
+
+  toggleSource(id: string, enabled: boolean): Observable<Source> {
+    return this.http.patch<Source>(`/api/admin/sources/${id}`, { enabled });
+  }
+
+  /** Lecture réelle d'une source sans rien enregistrer, pour la vérifier avant de l'activer. */
+  previewSource(id: string): Observable<SourcePreviewItem[]> {
+    return this.http.post<SourcePreviewItem[]>(`/api/admin/sources/${id}/preview`, {});
   }
 }

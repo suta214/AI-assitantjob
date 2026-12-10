@@ -86,12 +86,15 @@ public final class OfferAnalyzer {
     }
 
     public static ContractType contractType(String title, String description, String hint) {
-        String t = Text.fold((hint == null ? "" : hint) + " " + title + " " + description);
-        if (t.matches("(?s).*\\bdual(?:es)? studium\\b.*")) return ContractType.DUAL_STUDIUM;
-        if (t.matches("(?s).*\\b(ausbildung|azubi)\\b.*")) return ContractType.AUSBILDUNG;
-        if (t.matches("(?s).*\\b(graduate program|graduate programme|trainee program|traineeprogramm|young graduate)\\b.*")) return ContractType.GRADUATE;
-        if (t.matches("(?s).*\\b(internship|intern|stage|stagiaire|praktikum|werkstudent|working student|pfe)\\b.*")) return ContractType.INTERNSHIP;
-        if (t.matches("(?s).*\\b(freelance|freelancer|contractor|independant|freiberuf)\\b.*")) return ContractType.FREELANCE;
+        // Types de poste (formation, stage, freelance) : intitule et indication de la source seulement.
+        // La description cite souvent ces mots comme exigence (ex. « Studium/Ausbildung im Bereich Informatik »).
+        String head = Text.fold((hint == null ? "" : hint) + " " + title);
+        if (head.matches("(?s).*\\bdual(?:es)? studium\\b.*")) return ContractType.DUAL_STUDIUM;
+        if (head.matches("(?s).*\\b(ausbildung|azubi)\\b.*")) return ContractType.AUSBILDUNG;
+        if (head.matches("(?s).*\\b(graduate program|graduate programme|trainee program|traineeprogramm|young graduate)\\b.*")) return ContractType.GRADUATE;
+        if (head.matches("(?s).*\\b(internship|intern|stage|stagiaire|praktikum|werkstudent|working student|pfe)\\b.*")) return ContractType.INTERNSHIP;
+        if (head.matches("(?s).*\\b(freelance|freelancer|contractor|independant|freiberuf)\\b.*")) return ContractType.FREELANCE;
+        String t = head + " " + Text.fold(description);
         if (t.matches("(?s).*\\b(cdd|fixed[- ]term|befristet|temporary|contrat a duree determinee)\\b.*")) return ContractType.CDD;
         if (t.matches("(?s).*\\b(cdi|permanent|full[- ]time|unbefristet|festanstellung|vollzeit|contrat a duree indeterminee)\\b.*")) return ContractType.CDI;
         return null;

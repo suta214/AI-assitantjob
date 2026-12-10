@@ -18,8 +18,15 @@ public record AppProperties(
 
     public record Storage(String path, long maxFileBytes) {}
 
+    /**
+     * Fournisseur IA interchangeable. Les prix (USD par million de jetons) servent a estimer la depense et a
+     * appliquer le plafond mensuel : un fournisseur payant sans prix ni plafond n'est jamais appele.
+     * personalDataAllowed : null = valeur par defaut du fournisseur (faux pour Gemini, offre gratuite).
+     */
     public record Ai(String provider, String anthropicModel, String ollamaUrl, String ollamaModel,
-                     int dailyCallsPerUser) {}
+                     int dailyCallsPerUser, String geminiModel, String geminiUrl, String openaiModel, String openaiUrl,
+                     double monthlyBudgetUsd, double priceInputPerMtok, double priceOutputPerMtok,
+                     Boolean personalDataAllowed) {}
 
     public record Mail(String mode, String googleClientId, String googleClientSecret, String googleRedirectUri,
                        String fromSystem) {

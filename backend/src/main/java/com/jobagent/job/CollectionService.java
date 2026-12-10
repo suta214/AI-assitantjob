@@ -37,13 +37,25 @@ public class CollectionService {
     }
 
     public CollectResult collect(SearchQuery query) {
+        return collect(query, null);
+    }
+
+    /** Collecte limitee aux sources actives d une famille d opportunites (toutes si family est nul). */
+    public CollectResult collect(SearchQuery query, OpportunityFamily family) {
         List<UUID> ids = new ArrayList<>();
         List<String> errors = new ArrayList<>();
         int fetched = 0, created = 0, duplicates = 0;
         for (Source source : sources.findByEnabledTrueAndTypeNot(SourceType.MANUAL)) {
+            if (family != null && source.getFamily() != family) continue;
             JobConnector connector = connectors.stream().filter(c -> c.supports(source)).findFirst().orElse(null);
             if (connector == null) {
                 errors.add(source.getName() + " : aucun connecteur");
+                continue;
+            }
+            // Une page officielle change peu : relue au plus deux fois par jour, pour menager le quota IA.
+            if (source.getType() == SourceType.PAGE && source.getLastError() == null && source.getLastSync() != null
+                    && source.getLastSync().isAfter(Instant.now().minus(PAGE_REFRESH))) {
+                ids.addAll(jobs.findOpenIdsBySource(source.getId()));
                 continue;
             }
             List<RawJob> raws;
@@ -72,6 +84,8 @@ public class CollectionService {
         return new CollectResult(ids, fetched, created, duplicates, errors);
     }
 
+    static final java.time.Duration PAGE_REFRESH = java.time.Duration.ofHours(12);
+
     private record UpsertOutcome(UUID id, boolean created) {}
 
     private UpsertOutcome upsert(Source source, RawJob raw) {
@@ -82,8 +96,15 @@ public class CollectionService {
         String canonical = UrlNormalizer.canonical(raw.url());
         var byUrl = jobs.findPublicByCanonicalUrl(canonical).stream().findFirst();
         if (byUrl.isPresent()) return new UpsertOutcome(byUrl.get().getId(), false);
+        if (!Text.isBlank(raw.company())) {
+            var same = jobs.findPublicSameOffer(raw.title().trim().toLowerCase(java.util.Locale.ROOT),
+                    raw.company().trim().toLowerCase(java.util.Locale.ROOT), Instant.now().minus(java.time.Duration.ofDays(60)));
+            if (!same.isEmpty()) return new UpsertOutcome(same.get(0).getId(), false);
+        }
         JobOffer j = new JobOffer(sources.getReferenceById(source.getId()), null, externalId, Text.truncate(canonical, 1000));
         OfferNormalizer.fill(j, raw);
+        j.setFamily(source.getFamily());
+        j.markVerifiedOpen(Instant.now());
         jobs.save(j);
         return new UpsertOutcome(j.getId(), true);
     }
@@ -96,6 +117,7 @@ public class CollectionService {
                 return c.fetch(s, q);
             } catch (Exception e) {
                 last = e;
+                if (e instanceof IllegalStateException) break;   // configuration (IA absente) : inutile de reessayer
                 Thread.sleep(1000L * (1L << attempt));
             }
         }

@@ -2,15 +2,16 @@ import { Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/api/auth.service';
+import { AuthAside } from './auth-aside';
 import { passwordsMatch } from './register';
 
 @Component({
   selector: 'app-reset-password',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AuthAside],
   styleUrl: './auth.css',
   template: `
+    <app-auth-aside />
     <main>
-      <p class="auth-brand" aria-hidden="true">JobAgent <span>AI</span></p>
       <div class="auth-card">
         <h1>Nouveau mot de passe</h1>
         <div aria-live="polite">

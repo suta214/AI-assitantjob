@@ -1,7 +1,6 @@
 import { Component, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
-  COMMON_COUNTRIES,
   COMMON_LANGUAGES,
   CONTRACT_TYPE_LABELS,
   CURRENCIES,
@@ -10,11 +9,12 @@ import {
 } from '../../core/labels';
 import { ContractType, Preferences, RemotePolicy, SearchFrequency } from '../../core/models';
 import { ChipsInput } from '../../shared/chips-input';
+import { CountryMultiPicker } from '../../shared/country-multi-picker';
 
 /** Formulaire des préférences de recherche ; l'objet passé en entrée est modifié en place. */
 @Component({
   selector: 'app-preferences-form',
-  imports: [FormsModule, ChipsInput],
+  imports: [FormsModule, ChipsInput, CountryMultiPicker],
   template: `
     @let p = prefs();
     <fieldset>
@@ -27,14 +27,11 @@ import { ChipsInput } from '../../shared/chips-input';
 
     <fieldset>
       <legend>Localisation</legend>
-      <app-chips-input
+      <app-country-multi-picker
+        inputId="pref-countries"
         label="Pays ciblés"
-        hint="Codes ISO à deux lettres ; choisissez dans la liste ou saisissez un autre code."
+        hint="Tapez le nom d'un pays et choisissez-le ; laissez vide pour ne pas filtrer par pays."
         [(values)]="p.countries"
-        [suggestions]="countrySuggestions"
-        transform="upper"
-        pattern="^[A-Z]{2}$"
-        patternMessage="Code pays ISO à deux lettres attendu"
       />
       <app-chips-input label="Villes" [(values)]="p.cities" />
       <div class="field">
@@ -135,7 +132,6 @@ import { ChipsInput } from '../../shared/chips-input';
 export class PreferencesForm {
   readonly prefs = input.required<Preferences>();
 
-  protected readonly countrySuggestions = COMMON_COUNTRIES.map((c) => ({ value: c.code, label: c.name }));
   protected readonly languageSuggestions = COMMON_LANGUAGES.map((l) => ({ value: l.code, label: l.name }));
   protected readonly contractTypes = Object.entries(CONTRACT_TYPE_LABELS) as [ContractType, string][];
   protected readonly remotePolicies = Object.entries(REMOTE_POLICY_LABELS) as [RemotePolicy, string][];

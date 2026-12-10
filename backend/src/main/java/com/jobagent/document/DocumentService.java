@@ -57,8 +57,8 @@ public class DocumentService {
             throw new ApiException(ErrorCode.BAD_REQUEST, "Lecture du fichier impossible");
         }
         String mime = FileTypeDetector.detect(content)
-                .filter(m -> (type == DocumentType.CV ? CV_TYPES : OTHER_TYPES).contains(m))
-                .orElseThrow(() -> new ApiException(ErrorCode.UNSUPPORTED_FILE, type == DocumentType.CV
+                .filter(m -> (type.isCv() ? CV_TYPES : OTHER_TYPES).contains(m))
+                .orElseThrow(() -> new ApiException(ErrorCode.UNSUPPORTED_FILE, type.isCv()
                         ? "Le CV doit etre un PDF ou un DOCX" : "Formats acceptes : PDF, DOCX, PNG, JPEG"));
         // Hook antivirus : brancher ici une analyse (ex. ClamAV) avant tout traitement si disponible.
         int version = repo.maxVersion(userId, type) + 1;

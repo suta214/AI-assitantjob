@@ -39,11 +39,22 @@ public class MatchService {
 
     @Transactional
     public Match compute(UUID userId, JobOffer job, ProfileData profile, PreferenceData prefs) {
+        return compute(userId, job, profile, prefs, null);
+    }
+
+    /**
+     * @param archiveBelow seuil de la campagne qui a trouve l offre : il remplace le seuil global des preferences
+     *                     pour l archivage automatique (null : seuil global).
+     */
+    @Transactional
+    public Match compute(UUID userId, JobOffer job, ProfileData profile, PreferenceData prefs, Integer archiveBelow) {
         Match m = matches.findByUserIdAndJobId(userId, job.getId()).orElseGet(() -> new Match(userId, job.getId()));
         boolean isNew = m.getComputedAt() == null;
         m.apply(Scorer.score(profile, prefs, job));
-        // Score inferieur au seuil bas : archivage automatique a la creation, modifiable par l'utilisatrice.
-        if (isNew && m.getDecision() == Decision.ARCHIVE) m.setArchived(true);
+        // Score insuffisant : archivage automatique a la creation, modifiable par l'utilisatrice.
+        boolean low = archiveBelow == null ? m.getDecision() == Decision.ARCHIVE : m.getScore() < archiveBelow;
+        if (isNew && low) m.setArchived(true);
+        if (!isNew && archiveBelow != null && !low && m.isArchived() && !m.isSaved()) m.setArchived(false);
         return matches.save(m);
     }
 

@@ -1,3 +1,4 @@
+import { COUNTRIES } from './geo';
 import {
   AgentMode,
   AgentStatus,
@@ -183,9 +184,15 @@ export const WORKFLOW_LABELS: Record<Workflow, string> = {
 };
 
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
-  CV: 'CV',
+  CV: 'CV professionnel',
+  CV_ACADEMIC: 'CV académique',
   COVER_LETTER: 'Lettre de motivation',
-  CERTIFICATE: 'Attestation / diplôme',
+  DIPLOMA: 'Diplôme',
+  TRANSCRIPT: 'Relevé de notes',
+  LANGUAGE_CERT: 'Certificat de langue',
+  RECOMMENDATION: 'Lettre de recommandation',
+  PORTFOLIO: 'Portfolio',
+  CERTIFICATE: 'Attestation',
   OTHER: 'Autre',
 };
 
@@ -199,24 +206,12 @@ export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
   API: 'API',
   RSS: 'Flux RSS',
   MANUAL: 'Manuelle',
+  PAGE: 'Page officielle (lue par l\'IA)',
 };
 
 /** Petite liste de pays courants (codes ISO 3166-1 alpha-2) ; la saisie libre reste possible. */
-export const COMMON_COUNTRIES: { code: string; name: string }[] = [
-  { code: 'MA', name: 'Maroc' },
-  { code: 'FR', name: 'France' },
-  { code: 'DE', name: 'Allemagne' },
-  { code: 'BE', name: 'Belgique' },
-  { code: 'CH', name: 'Suisse' },
-  { code: 'CA', name: 'Canada' },
-  { code: 'NL', name: 'Pays-Bas' },
-  { code: 'LU', name: 'Luxembourg' },
-  { code: 'ES', name: 'Espagne' },
-  { code: 'IE', name: 'Irlande' },
-  { code: 'GB', name: 'Royaume-Uni' },
-  { code: 'US', name: 'États-Unis' },
-  { code: 'AE', name: 'Émirats arabes unis' },
-];
+/** Tous les pays du monde (GeoNames, noms français). */
+export const COMMON_COUNTRIES: { code: string; name: string }[] = COUNTRIES.map((c) => ({ code: c.code, name: c.name }));
 
 export function countryName(code: string | null | undefined): string {
   if (!code) return '—';

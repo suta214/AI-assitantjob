@@ -49,9 +49,36 @@ export function problemOf(error: unknown): ProblemDetail | null {
   return null;
 }
 
+const FIELD_LABELS: Record<string, string> = {
+  fullName: 'Nom complet', headline: 'Titre', email: 'Email', phone: 'Téléphone', city: 'Ville',
+  country: 'Pays', summary: 'Résumé', skills: 'Compétence', languages: 'Langue', experiences: 'Expérience',
+  education: 'Formation', workAuthorizations: 'Autorisation de travail', title: 'intitulé', company: 'entreprise',
+  location: 'lieu', startDate: 'date de début', endDate: 'date de fin', description: 'description',
+  degree: 'diplôme', school: 'établissement', field: 'spécialité', year: 'année', name: 'nom', code: 'langue',
+  level: 'niveau', status: 'statut', note: 'note', availability: 'Disponibilité', mobility: 'Mobilité',
+  salaryExpectation: 'Salaire souhaité', experienceYears: "Années d'expérience", password: 'Mot de passe',
+};
+
+/** « experiences[1].title » → « Expérience n°2 — intitulé ». */
+export function fieldLabel(path: string): string {
+  return path
+    .split('.')
+    .map((part) => {
+      const m = /^(\w+)(?:\[(\d+)\])?$/.exec(part);
+      if (!m) return part;
+      const label = FIELD_LABELS[m[1]] ?? m[1];
+      return m[2] != null ? `${label} n°${Number(m[2]) + 1}` : label;
+    })
+    .join(' — ');
+}
+
 /** Message lisible pour une erreur HTTP : `detail` du ProblemDetail, sinon message générique. */
 export function errorMessage(error: unknown): string {
   const problem = problemOf(error);
+  if (problem?.errors && Object.keys(problem.errors).length) {
+    const list = Object.entries(problem.errors).map(([k, v]) => `${fieldLabel(k)} : ${v}`);
+    return `Champs à corriger : ${list.join(' ; ')}`;
+  }
   if (problem?.detail) return problem.detail;
   if (error instanceof HttpErrorResponse) {
     return STATUS_MESSAGES[error.status] ?? `Erreur inattendue (${error.status}).`;

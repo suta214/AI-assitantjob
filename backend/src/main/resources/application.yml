@@ -83,8 +83,20 @@ jobagent:
     path: ${JOBAGENT_STORAGE_PATH:./data/documents}
     max-file-bytes: 10485760
   ai:
-    # anthropic | ollama | template (generation hors ligne a partir de modeles, sans IA)
+    # template (defaut, sans IA) | gemini | anthropic | openai | ollama
+    # Les cles sont lues dans GEMINI_API_KEY, ANTHROPIC_API_KEY ou OPENAI_API_KEY (jamais journalisees).
     provider: ${JOBAGENT_AI_PROVIDER:template}
+    gemini-model: ${JOBAGENT_GEMINI_MODEL:gemini-3.5-flash-lite}
+    gemini-url: ${JOBAGENT_GEMINI_URL:https://generativelanguage.googleapis.com/v1beta}
+    openai-model: ${JOBAGENT_OPENAI_MODEL:}
+    openai-url: ${JOBAGENT_OPENAI_URL:https://api.openai.com/v1}
+    # Plafond de depense mensuel (USD) pour les fournisseurs payants. 0 = aucune depense autorisee.
+    monthly-budget-usd: ${JOBAGENT_AI_MONTHLY_BUDGET_USD:0}
+    # Prix du modele choisi, a recopier depuis la grille officielle du fournisseur (USD par million de jetons).
+    price-input-per-mtok: ${JOBAGENT_AI_PRICE_INPUT_PER_MTOK:0}
+    price-output-per-mtok: ${JOBAGENT_AI_PRICE_OUTPUT_PER_MTOK:0}
+    # Transmission du profil (faits confirmes) au fournisseur : vide = defaut du fournisseur (refuse pour Gemini gratuit).
+    personal-data-allowed: ${JOBAGENT_AI_PERSONAL_DATA_ALLOWED:}
     anthropic-model: ${JOBAGENT_ANTHROPIC_MODEL:claude-opus-5-5}
     ollama-url: ${JOBAGENT_OLLAMA_URL:http://localhost:11434}
     ollama-model: ${JOBAGENT_OLLAMA_MODEL:llama3.1}

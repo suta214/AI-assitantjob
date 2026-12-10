@@ -15,6 +15,8 @@ import java.util.UUID;
 public interface ApplicationRepository extends JpaRepository<Application, UUID> {
     Optional<Application> findByIdAndUserId(UUID id, UUID userId);
 
+    List<Application> findByStatusInAndThreadIdNotNull(Collection<ApplicationStatus> statuses);
+
     Optional<Application> findByUserIdAndJobId(UUID userId, UUID jobId);
 
     List<Application> findByUserIdAndJobIdIn(UUID userId, Collection<UUID> jobIds);
@@ -31,6 +33,9 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 
     @Query("select count(a) from Application a where a.userId = :userId and a.sentAt is not null")
     long countSent(UUID userId);
+
+    @Query("select count(a) from Application a where a.userId = :userId and a.sentAt >= :since")
+    long countSentByUserSince(UUID userId, Instant since);
 
     @Query("select count(a) from Application a where a.sentAt >= :since")
     long countSentSince(Instant since);

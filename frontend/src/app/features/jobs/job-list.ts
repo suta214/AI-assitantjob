@@ -13,7 +13,8 @@ import {
   REMOTE_TYPE_LABELS,
   VISA_LABELS,
 } from '../../core/labels';
-import { Decision, JobDetail, JobListItem, JobSearchParams, Page, VisaStatus } from '../../core/models';
+import { FAMILY_ICONS, FAMILY_SHORT } from '../../core/campaign-labels';
+import { Decision, JobDetail, JobListItem, JobSearchParams, OfferAvailability, OpportunityFamily, Page, VisaStatus } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { Pager } from '../../shared/pager';
 import { ScoreBadge } from '../../shared/score-badge';
@@ -23,6 +24,7 @@ import { ImportJobDialog } from './import-job-dialog';
 interface JobFilters {
   q: string;
   country: string;
+  family: OpportunityFamily | '';
   minScore: number | null;
   visa: VisaStatus | '';
   decision: Decision | '';
@@ -34,6 +36,7 @@ interface JobFilters {
 const EMPTY_FILTERS: JobFilters = {
   q: '',
   country: '',
+  family: '',
   minScore: null,
   visa: '',
   decision: '',
@@ -48,6 +51,7 @@ export function filtersFromParams(map: ParamMap): { filters: JobFilters; page: n
     filters: {
       q: map.get('q') ?? '',
       country: map.get('country') ?? '',
+      family: (map.get('family') as OpportunityFamily | null) ?? '',
       minScore: num(map.get('minScore')),
       visa: (map.get('visa') as VisaStatus | null) ?? '',
       decision: (map.get('decision') as Decision | null) ?? '',
@@ -74,6 +78,17 @@ export function filtersFromParams(map: ParamMap): { filters: JobFilters; page: n
   `,
 })
 export class JobListPage implements OnInit {
+  protected readonly familyShort = FAMILY_SHORT;
+  protected readonly familyIcons = FAMILY_ICONS;
+  protected readonly families = Object.keys(FAMILY_SHORT) as OpportunityFamily[];
+  protected readonly availabilityLabels: Record<OfferAvailability, string> = {
+    OPEN: 'Candidatures ouvertes',
+    CLOSED: 'Candidatures fermées',
+    TO_VERIFY: 'Statut à vérifier',
+  };
+  protected deadlinePassed(j: JobListItem): boolean {
+    return !!j.deadlineAt && new Date(j.deadlineAt).getTime() < Date.now();
+  }
   private readonly api = inject(JobsService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -106,6 +121,7 @@ export class JobListPage implements OnInit {
     const params: JobSearchParams = {
       q: f.q || undefined,
       country: f.country || undefined,
+      family: f.family || undefined,
       minScore: f.minScore ?? undefined,
       visa: f.visa || undefined,
       decision: f.decision || undefined,
@@ -132,6 +148,7 @@ export class JobListPage implements OnInit {
       queryParams: {
         q: f.q || null,
         country: f.country ? f.country.toUpperCase() : null,
+        family: f.family || null,
         minScore: f.minScore ?? null,
         visa: f.visa || null,
         decision: f.decision || null,

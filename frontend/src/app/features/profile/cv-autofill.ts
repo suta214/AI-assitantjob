@@ -87,7 +87,7 @@ export class CvAutofill {
 
   private readonly ownDocs = signal<DocumentFile[]>([]);
   protected readonly cvs = computed(() =>
-    (this.documents() ?? this.ownDocs()).filter((d) => d.type === 'CV').sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    (this.documents() ?? this.ownDocs()).filter((d) => (d.type === 'CV' || d.type === 'CV_ACADEMIC')).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   );
   protected readonly selectedId = signal<string | null>(null);
   protected readonly busy = signal(false);

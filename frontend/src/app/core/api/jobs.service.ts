@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { JobDetail, JobImportRequest, JobListItem, JobSearchParams, Match, Page } from '../models';
+import { JobDetail, JobImportRequest, JobPreview, JobListItem, JobSearchParams, Match, Page } from '../models';
+import { silent } from '../http/context';
 import { toParams } from '../util';
 
 @Injectable({ providedIn: 'root' })
@@ -14,6 +15,11 @@ export class JobsService {
 
   get(id: string): Observable<JobDetail> {
     return this.http.get<JobDetail>(`/api/jobs/${encodeURIComponent(id)}`);
+  }
+
+  /** Lit la page de l'annonce pour pré-remplir l'import (erreurs gérées par le formulaire). */
+  preview(url: string): Observable<JobPreview> {
+    return this.http.post<JobPreview>("/api/jobs/preview", { url }, { context: silent() });
   }
 
   import(body: JobImportRequest): Observable<JobDetail> {

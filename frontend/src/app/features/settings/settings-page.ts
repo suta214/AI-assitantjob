@@ -3,12 +3,13 @@ import { AccountService } from '../../core/api/account.service';
 import { ToastService } from '../../core/toast.service';
 import { AgentTab } from './agent-tab';
 import { ConnectorsTab } from './connectors-tab';
+import { ConsentsCard } from './consents-card';
 
 type Tab = 'agent' | 'connectors' | 'account';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [AgentTab, ConnectorsTab],
+  imports: [AgentTab, ConnectorsTab, ConsentsCard],
   template: `
     <div class="page">
       <div class="page-header"><h1>Paramètres</h1></div>
@@ -27,6 +28,7 @@ type Tab = 'agent' | 'connectors' | 'account';
           <app-connectors-tab />
         }
         @case ('account') {
+          <app-consents-card />
           <section class="card" aria-labelledby="export-title">
             <h2 id="export-title">Mes données</h2>
             <p class="muted">Téléchargez l'ensemble des données de votre compte au format JSON.</p>

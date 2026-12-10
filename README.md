@@ -1,57 +1,61 @@
-# JobAgent AI
+# OpportunityAI (projet technique : JobAgent AI)
 
-> **Evolution en cours vers OpportunityAI** (opportunites professionnelles et academiques, campagnes multiples, architecture multi-agents). Documents a valider :
-> [cahier des charges v2.0](docs/cahier-des-charges/opportunityai-cdc.tex), [roadmap et backlog](docs/roadmap.md), [analyse et plan de migration](docs/plan-migration-opportunityai.md).
+OpportunityAI aide une candidate ou un candidat à trouver des opportunités professionnelles et académiques, au Maroc comme à l'étranger : emplois, stages, masters, doctorats, bourses, Ausbildung. L'application cherche selon des campagnes entièrement paramétrables, note chaque opportunité, prépare les dossiers de candidature avec l'IA, les envoie avec votre accord et suit les réponses.
 
-JobAgent AI est un projet SaaS visant a assister les candidats dans leur recherche d'emploi : collecte et analyse d'offres, adaptation des CV, preparation des candidatures et suivi des echanges avec les recruteurs.
+Documents de référence : [cahier des charges v2.0](docs/cahier-des-charges/opportunityai-cdc.tex), [roadmap et backlog](docs/roadmap.md), [plan de migration](docs/plan-migration-opportunityai.md).
 
-## Objectifs
+## Démarrage rapide
 
-- Automatiser les taches repetitives tout en gardant une validation humaine pour les candidatures.
-- Proteger les donnees personnelles et les documents des candidats.
-- Construire une architecture modulaire, evolutive et adaptee a un futur SaaS multi-utilisateur.
-- Utiliser les API, flux et mecanismes d'automatisation uniquement lorsque leur usage est autorise.
+Prérequis : Docker Desktop démarré, Node.js 20+ et un fichier `.env` (voir « Installation locale » ci-dessous).
 
-## Architecture cible
-
-| Composant | Technologie | Etat |
-| --- | --- | --- |
-| Interface web | Angular, Tailwind CSS | A venir |
-| API metier | Spring Boot | A venir |
-| Base de donnees | PostgreSQL 16 | Phase 1 |
-| Orchestration | n8n 3.5.5 | Phase 1 |
-| Intelligence artificielle | Fournisseur LLM configurable, local ou distant | A venir |
-| Automatisation complementaire | Python et Playwright, si autorises | A venir |
-| Conteneurisation | Docker Compose | Phase 1 |
-
-En phase 1, PostgreSQL et n8n sont prepares pour un usage local. PostgreSQL n'expose aucun port sur l'hote et n8n est publie uniquement sur l'interface de boucle locale `127.0.0.1:5679`.
-
-## Prerequis
-
-- Windows 11 et PowerShell.
-- Docker Desktop demarre et Docker Compose v2 disponible.
-- Git.
-- Node.js et npm pour les phases frontend ulterieures.
-- JDK 25 LTS et Maven pour compiler ou tester le backend.
-
-Python, Angular et Spring Boot ne sont pas necessaires pour cette phase. Java 25 et Maven ne sont requis que pour developper ou valider le backend, pas pour demarrer les services Docker de phase 1. Le demarrage des services requiert le telechargement des images Docker n8n et PostgreSQL.
-
-## Structure du projet
-
-```text
-JobAgent-AI/
-|-- automation/       # Workflows et automatisations a venir
-|-- backend/          # API Spring Boot a venir
-|-- database/         # Scripts et evolution du schema a venir
-|-- deployment/       # Configuration de deploiement a venir
-|-- docs/             # Documentation complementaire a venir
-|-- frontend/         # Application Angular a venir
-|-- .env              # Secrets locaux (non versionnes)
-|-- .env.example      # Exemple sans secret
-|-- .gitignore
-|-- docker-compose.yml
-|-- README.md
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\demarrer.ps1
 ```
+
+Puis ouvrez <http://localhost:4200>. Laissez la fenêtre ouverte : la fermer arrête l'interface. Pour tout arrêter : `Ctrl+C`, puis `docker compose stop`. N'utilisez jamais `docker compose down -v`, qui efface les données.
+
+## Fonctionnalités
+
+| Domaine | Ce que fait l'application |
+| --- | --- |
+| Compte et confidentialité | Inscription, connexion, consentements modifiables, export et suppression des données (RGPD, loi 09-08) |
+| Profil | Remplissage automatique depuis le CV (PDF ou Word), 252 pays avec drapeaux, villes réelles, langues et niveaux ; chaque élément importé reste « à vérifier » jusqu'à votre confirmation |
+| Documents | 10 types (CV professionnel et académique, lettres, diplômes, relevés, certificats de langue…), plusieurs versions ; chaque campagne choisit ceux qu'elle peut utiliser |
+| Campagnes | Plusieurs campagnes indépendantes (pays, critères emploi ou études, horaires, fuseau, dates), pré-remplies depuis le profil ; activer, mettre en pause, dupliquer, archiver ; arrêt d'urgence |
+| Recherche automatique | Orchestrateur intégré qui exécute les campagnes à l'heure prévue ; sources activables sans toucher au code (API, flux RSS, pages officielles lues par l'IA : emploi public marocain, ANAPEC, EURAXESS, Erasmus Mundus, Campus France — ajoutées désactivées) ; import d'une offre par son lien |
+| Opportunités | Score sur 100 avec explication, conditions bloquantes séparées des préférences, statut ouvert / à vérifier / fermé, date limite, doublons supprimés, filtres par type |
+| Candidatures | Dossier rédigé par l'IA à partir du seul profil confirmé (CV adapté, lettre, e-mail), contrôle anti-invention, validation, envoi par e-mail, anti-doublon, historique |
+| Modes | Recherche seule, assisté (par défaut : vous validez chaque envoi) ou automatique (envoi seul par e-mail si aucun problème détecté et dans les quotas) |
+| Suivi | Kanban, réponses reçues classées (refus, entretien, demande d'information), relances préparées, entretiens, page Échéances et rappels automatiques |
+| Assistant | Chatbot qui répond à partir de vos données et peut proposer une campagne, créée seulement après votre clic |
+| IA | Fournisseur interchangeable (Gemini, Claude, OpenAI, Ollama ou aucun), consentement, plafond et quota, repli automatique sur des modèles de texte |
+
+**Mode test :** tant que `JOBAGENT_MAIL_MODE` vaut `DRY_RUN` (réglage actuel dans docker-compose.yml), aucun e-mail n'est réellement envoyé ; les candidatures passent en « Envoyée » avec la mention « mode test ».
+
+## Architecture
+
+| Composant | Technologie |
+| --- | --- |
+| Interface web | Angular 22 (signaux), design « Majorelle », polices auto-hébergées |
+| API métier | Spring Boot 3.5, Java 21, Spring Security (session + CSRF), Flyway |
+| Base de données | PostgreSQL 16 (schéma `app` ; n8n garde ses propres tables) |
+| Orchestration | Orchestrateur intégré au serveur ; workflow n8n générique fourni dans `automation/` |
+| Intelligence artificielle | Passerelle `AiGateway` : Gemini, Claude, OpenAI, Ollama ou modèles de texte |
+| Conteneurisation | Docker Compose (`jobagent-postgres`, `jobagent-n8n`, `jobagent-backend`) |
+
+## Tests
+
+```powershell
+# Serveur (Maven dans Docker, aucune installation locale de Java nécessaire)
+cd backend
+docker run --rm -v jobagent-m2:/root/.m2 -v "${PWD}:/app" -w /app maven:3.9-eclipse-temurin-21 mvn -B -q test
+
+# Interface
+cd frontend
+npx ng test --watch=false
+```
+
+Les tests utilisent une base H2 en mémoire, le mode `DRY_RUN` et uniquement des données fictives.
 
 ## Installation locale
 
@@ -121,21 +125,21 @@ docker compose pull
 
 Ne pas utiliser `docker compose down -v` sauf si vous souhaitez explicitement effacer les donnees persistantes.
 
-## Sauvegarde PostgreSQL
+## Devenir administrateur (activer les sources)
 
-La sauvegarde doit etre stockee hors des volumes Docker et protegee comme une donnee sensible. Exemple PowerShell pour produire un dump PostgreSQL au format personnalise :
+Les sources d'opportunités sont communes à tous les comptes : seul l'administrateur peut les tester et les activer. Pour que votre compte le devienne, ajoutez dans `.env` la ligne `JOBAGENT_ADMIN_EMAIL=` suivie de l'adresse de votre compte, puis lancez `docker compose up -d backend` et reconnectez-vous. Dans Paramètres → Connecteurs, cliquez « Tester » sur une source pour voir ce qu'elle trouve (rien n'est enregistré), puis activez-la.
+
+## Sauvegarde et restauration
 
 ```powershell
-New-Item -ItemType Directory -Force .\backups | Out-Null
-$dump = "jobagent-$((Get-Date).ToString('yyyyMMdd-HHmmss')).dump"
-docker compose exec -T postgres pg_dump -U jobagent -d jobagent -Fc -f "/tmp/$dump"
-if ($LASTEXITCODE -ne 0) { throw "Echec de pg_dump" }
-docker compose cp "postgres:/tmp/$dump" ".\backups\$dump"
-if ($LASTEXITCODE -ne 0) { throw "Echec de la copie de la sauvegarde" }
-docker compose exec -T postgres rm -f "/tmp/$dump"
+# Sauvegarde : base (application et n8n) + documents téléversés, dans .\backups (exclu de Git)
+powershell -ExecutionPolicy Bypass -File .\scripts\sauvegarde.ps1
+
+# Restauration des données de l'application (n8n n'est pas touché) ; une confirmation écrite est demandée
+powershell -ExecutionPolicy Bypass -File .\scripts\restauration.ps1 -Base .\backups\opportunityai-base-AAAAMMJJ-HHMMSS.dump -Documents .\backups\opportunityai-documents-AAAAMMJJ-HHMMSS.tar.gz
 ```
 
-Sauvegarder egalement `.env` de maniere chiffree et conserver les sauvegardes dans un emplacement securise. Une restauration doit etre testee sur un environnement distinct avant toute utilisation en production.
+Les sauvegardes contiennent des données personnelles : conservez-les dans un emplacement sûr, avec une copie chiffrée de `.env`. La restauration a été vérifiée sur une base de test séparée.
 
 ## Depannage
 
@@ -159,16 +163,9 @@ Sauvegarder egalement `.env` de maniere chiffree et conserver les sauvegardes da
 
 ## Feuille de route
 
-1. **Phase 1 :** PostgreSQL, n8n et environnement Docker local.
-2. **Phase 2 :** collecte d'offres par API autorisee, flux RSS et alertes emploi.
-3. **Phase 3 :** profil candidat et gestion des CV.
-4. **Phase 4 :** analyse des offres et score de compatibilite.
-5. **Phase 5 :** generation de CV et lettres de motivation personnalises.
-6. **Phase 6 :** candidatures assistees sur les canaux autorises, avec validation humaine.
-7. **Phase 7 :** suivi des candidatures et des reponses Gmail.
-8. **Phase 8 :** developpement de l'API Spring Boot.
-9. **Phase 9 :** developpement de l'interface Angular.
-10. **Phase 10 :** authentification, securite et gestion multi-utilisateur.
-11. **Phase 11 :** tests et preparation du deploiement cloud.
+MVP (étapes S1 à S9) réalisé le 2026-12-10 : voir [docs/roadmap.md](docs/roadmap.md). Envoi réel par Gmail et lecture automatique des réponses : prêts, à activer avec [docs/guide-gmail.md](docs/guide-gmail.md). Sources officielles marocaines et académiques : prêtes, à activer une par une dans Paramètres → Connecteurs (compte administrateur). Mise en ligne HTTPS 24 h/24 : kit prêt et testé en local, voir [docs/guide-deploiement.md](docs/guide-deploiement.md) (rien n'est en ligne). Prochaines versions : remplissage de formulaires sur les sites qui l'autorisent, agent Mobilité, statistiques avancées.
 
-Les phases suivantes commenceront uniquement apres instruction explicite.
+## Données et licences tierces
+
+- Pays, indicatifs téléphoniques et villes : [GeoNames](https://www.geonames.org/), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fichiers régénérables avec `database/geo/build-geo.mjs`.
+- Drapeaux : [flag-icons](https://github.com/lipis/flag-icons), licence MIT.

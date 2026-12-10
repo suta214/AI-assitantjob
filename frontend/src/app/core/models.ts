@@ -48,7 +48,17 @@ export type MessageClassification =
 export type AgentStatus = 'ACTIVE' | 'PAUSED' | 'STOPPED';
 export type AgentMode = 'OBSERVATION' | 'ASSISTED' | 'AUTO';
 export type RunStatus = 'RUNNING' | 'SUCCESS' | 'PARTIAL' | 'FAILED' | 'TIMEOUT';
-export type DocumentType = 'CV' | 'COVER_LETTER' | 'CERTIFICATE' | 'OTHER';
+export type DocumentType =
+  | 'CV'
+  | 'CV_ACADEMIC'
+  | 'COVER_LETTER'
+  | 'DIPLOMA'
+  | 'TRANSCRIPT'
+  | 'LANGUAGE_CERT'
+  | 'RECOMMENDATION'
+  | 'PORTFOLIO'
+  | 'CERTIFICATE'
+  | 'OTHER';
 export type Role = 'CANDIDATE' | 'ADMIN';
 export type SkillLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT';
 export type LanguageLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2' | 'NATIVE';
@@ -60,8 +70,9 @@ export type NotificationType =
   | 'CONNECTOR_ERROR'
   | 'TO_VALIDATE'
   | 'FOLLOW_UP'
+  | 'REMINDER'
   | 'INFO';
-export type SourceType = 'API' | 'RSS' | 'MANUAL';
+export type SourceType = 'API' | 'RSS' | 'MANUAL' | 'PAGE';
 export type MailMode = 'GMAIL' | 'DRY_RUN';
 
 // ---------------------------------------------------------------- Transverse
@@ -255,7 +266,15 @@ export interface JobListItem {
   archived: boolean;
   applicationId: string | null;
   applicationStatus: ApplicationStatus | null;
+  family: OpportunityFamily;
+  availability: OfferAvailability;
+  deadlineAt: string | null;
+  collectedAt: string | null;
+  lastVerifiedAt: string | null;
 }
+
+/** Statut des candidatures d'une opportunité : jamais « ouverte » sans source fiable. */
+export type OfferAvailability = 'OPEN' | 'CLOSED' | 'TO_VERIFY';
 
 export interface Criterion {
   key: string;
@@ -288,6 +307,7 @@ export interface JobDetail extends JobListItem {
 export interface JobSearchParams {
   q?: string;
   country?: string;
+  family?: OpportunityFamily;
   minScore?: number;
   visa?: VisaStatus;
   decision?: Decision;
@@ -301,13 +321,27 @@ export interface JobSearchParams {
 export interface JobImportRequest {
   url: string;
   title: string;
-  company: string;
-  location: string;
-  country: string;
+  company: string | null;
+  location: string | null;
+  country: string | null;
   description: string;
   recipientEmail?: string | null;
   contractType?: ContractType | null;
   remoteType?: RemoteType | null;
+}
+
+/** Champs lus sur la page de l'annonce (à relire avant import). */
+export interface JobPreview {
+  url: string;
+  title: string | null;
+  company: string | null;
+  location: string | null;
+  country: string | null;
+  description: string | null;
+  contractType: ContractType | null;
+  remoteType: RemoteType | null;
+  method: "JOB_POSTING" | "PAGE_TEXT";
+  warnings: string[];
 }
 
 // ---------------------------------------------------------------- Candidatures
@@ -374,6 +408,19 @@ export interface ApplicationDetail extends ApplicationListItem {
   messages: Message[];
   sendError: string | null;
   externalId: string | null;
+  interviewAt: string | null;
+  interviewNote: string | null;
+}
+
+export type AgendaType = 'INTERVIEW' | 'DEADLINE' | 'FOLLOW_UP';
+
+export interface AgendaItem {
+  type: AgendaType;
+  at: string;
+  title: string;
+  detail: string;
+  link: string;
+  overdue: boolean;
 }
 
 export interface ApplicationUpdateRequest {
@@ -476,6 +523,14 @@ export interface Connectors {
   mailMode: MailMode;
 }
 
+export interface SourcePreviewItem {
+  title: string;
+  url: string;
+  organization: string | null;
+  location: string | null;
+  deadline: string | null;
+}
+
 export interface Source {
   id: string;
   name: string;
@@ -484,6 +539,9 @@ export interface Source {
   enabled: boolean;
   lastSync: string | null;
   termsNote: string | null;
+  lastError?: string | null;
+  family: OpportunityFamily;
+  official: boolean;
 }
 
 export interface SourceCreateRequest {
@@ -491,7 +549,8 @@ export interface SourceCreateRequest {
   type: SourceType;
   baseUrl: string;
   termsNote: string;
-  enabled: boolean;
+  family: OpportunityFamily;
+  official: boolean;
 }
 
 export interface SourceUpdateRequest {
@@ -517,4 +576,129 @@ export interface AdminStats {
   sends24h: number;
   aiCalls24h: number;
   aiTokens24h: number;
+}
+
+// --- Campagnes (OpportunityAI, étape S1/S2) ---
+export type OpportunityFamily = 'JOB' | 'ACADEMIC' | 'SCHOLARSHIP' | 'TRAINING';
+export type CampaignStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'ENDED' | 'ARCHIVED';
+export type CampaignMode = 'SEARCH_ONLY' | 'ASSISTED' | 'AUTOMATIC';
+export type WorkMode = 'ONSITE' | 'HYBRID' | 'REMOTE';
+export type RemoteScope = 'ANYWHERE' | 'FROM_RESIDENCE';
+export type VisaRequirement = 'REQUIRED' | 'OPTIONAL' | 'NOT_NEEDED';
+export type InstitutionType = 'ANY' | 'PUBLIC' | 'PRIVATE';
+export type Funding = 'ANY' | 'PARTIAL' | 'FULL';
+export type ScheduleFrequency = 'MANUAL' | 'DAILY' | 'WEEKLY';
+export type DayOfWeek = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
+
+export interface CampaignGeo {
+  worldwide: boolean;
+  continents: string[];
+  countries: string[];
+  regions: string[];
+  cities: string[];
+  excludedCountries: string[];
+  excludedCities: string[];
+  workModes: WorkMode[];
+  remoteScope: RemoteScope;
+}
+
+export interface LanguageRequirement {
+  code: string;
+  level: LanguageLevel | null;
+}
+
+export interface JobCriteria {
+  experienceMin: number | null;
+  experienceMax: number | null;
+  educationLevel: string | null;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  currency: string | null;
+  visa: VisaRequirement | null;
+  availableFrom: string | null;
+}
+
+export interface AcademicCriteria {
+  speciality: string | null;
+  institutionType: InstitutionType | null;
+  teachingLanguages: string[];
+  certifications: string[];
+  maxTuition: number | null;
+  maxApplicationFee: number | null;
+  monthlyBudget: number | null;
+  currency: string | null;
+  scholarshipRequired: boolean;
+  funding: Funding | null;
+  acceptedDiplomas: string[];
+  minGrade: number | null;
+  intake: string | null;
+  deadlineAfter: string | null;
+  withoutGreGmat: boolean;
+  conditionalAdmission: boolean;
+  workWhileStudying: boolean;
+}
+
+export interface CampaignCriteria {
+  geo: CampaignGeo;
+  categories: string[];
+  customCategories: string[];
+  titles: string[];
+  domains: string[];
+  skills: string[];
+  sectors: string[];
+  requiredKeywords: string[];
+  excludedKeywords: string[];
+  targetOrganizations: string[];
+  excludedOrganizations: string[];
+  languages: LanguageRequirement[];
+  publishedWithinDays: number | null;
+  job: JobCriteria | null;
+  academic: AcademicCriteria | null;
+}
+
+export interface CampaignSchedule {
+  frequency: ScheduleFrequency;
+  times: string[];
+  days: DayOfWeek[];
+  timezone: string;
+}
+
+export interface CampaignRequest {
+  name: string;
+  family: OpportunityFamily;
+  mode: CampaignMode;
+  criteria: CampaignCriteria;
+  schedule: CampaignSchedule;
+  minScore: number;
+  dailyQuota: number;
+  weeklyQuota: number;
+  documentIds: string[];
+  startsOn: string | null;
+  endsOn: string | null;
+  version?: number | null;
+}
+
+export interface Campaign extends CampaignRequest {
+  id: string;
+  status: CampaignStatus;
+  criteriaVersion: number;
+  nextRunAt: string | null;
+  lastRunAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+  lastExecution: CampaignExecution | null;
+}
+
+export interface CampaignExecution {
+  id: string;
+  trigger: 'MANUAL' | 'SCHEDULED';
+  status: 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
+  criteriaVersion: number;
+  startedAt: string;
+  endedAt: string | null;
+  foundCount: number;
+  newCount: number;
+  errorCode: string | null;
+  summary: string | null;
 }

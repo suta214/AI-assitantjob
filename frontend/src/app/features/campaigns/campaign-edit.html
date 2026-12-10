@@ -1,0 +1,421 @@
+<div class="page">
+  <div class="page-header">
+    <h1>{{ id() ? 'Modifier la campagne' : 'Nouvelle campagne' }}</h1>
+    <a routerLink="/campaigns" class="btn">Retour à mes campagnes</a>
+  </div>
+
+  @if (form(); as f) {
+    @if (campaign(); as c) {
+      <p class="muted state">
+        Statut : <strong>{{ statusLabels[c.status] }}</strong> · version des critères {{ c.criteriaVersion }}
+        @if (c.status === 'ACTIVE' && c.nextRunAt) {
+          · prochaine recherche {{ c.nextRunAt | zonedDate: c.schedule.timezone : true }}
+        }
+        <br /><span class="small">Vos modifications seront prises en compte dès la prochaine recherche, sans rien changer d'autre.</span>
+      </p>
+    }
+
+    <nav class="stepper" aria-label="Étapes de la campagne">
+      <ol>
+        @for (s of steps; track s; let i = $index) {
+          <li>
+            <button type="button" [class.current]="step() === i" [attr.aria-current]="step() === i ? 'step' : null" (click)="go(i)">
+              <span class="num">{{ i + 1 }}</span> {{ s }}
+            </button>
+          </li>
+        }
+      </ol>
+    </nav>
+
+    <div class="layout">
+      <section class="card step" (input)="changed()" (change)="changed()" aria-labelledby="ce-step-title">
+        <h2 id="ce-step-title" tabindex="-1">{{ step() + 1 }}. {{ steps[step()] }}</h2>
+
+        @switch (step()) {
+          <!-- 1. Objectif -->
+          @case (0) {
+            <div class="prefill" [class.done]="prefilled().length">
+              @if (prefilled().length) {
+                <p><strong>✨ Pré-remplie depuis votre profil et votre CV</strong> : {{ prefilled().join(', ') }}.
+                  Vérifiez chaque étape et ajustez si besoin : rien n'est enregistré avant votre validation.</p>
+              } @else {
+                <p>✨ L'assistant peut remplir la campagne à partir de votre CV, de votre profil et de vos préférences.</p>
+              }
+              <button type="button" class="btn btn-sm" (click)="fillFromProfile()">Remplir depuis mon profil</button>
+            </div>
+            <div class="field">
+              <label for="ce-name">Nom de la campagne</label>
+              <span class="hint" id="ce-name-hint">Ex. « Informatique au Maroc », « Masters Allemagne et Italie ».</span>
+              <input id="ce-name" type="text" maxlength="120" [(ngModel)]="f.name" aria-describedby="ce-name-hint" />
+            </div>
+
+            <fieldset>
+              <legend>Que recherchez-vous ?</legend>
+              <div class="family-grid" role="radiogroup" aria-label="Type d'opportunité">
+                @for (fam of families; track fam) {
+                  <label class="family" [class.selected]="f.family === fam">
+                    <input type="radio" name="ce-family" [value]="fam" [checked]="f.family === fam" (change)="setFamily(fam)" />
+                    <span class="icon" aria-hidden="true">{{ familyIcons[fam] }}</span>
+                    <span>{{ familyLabels[fam] }}</span>
+                  </label>
+                }
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Catégories</legend>
+              <p class="hint">Laissez tout décoché pour accepter toutes les catégories.</p>
+              <div class="checks">
+                @for (cat of categories(); track cat) {
+                  <div class="check">
+                    <input type="checkbox" [id]="'ce-cat-' + cat" [checked]="f.criteria.categories.includes(cat)"
+                      (change)="toggle(f.criteria.categories, cat, $any($event.target).checked)" />
+                    <label [for]="'ce-cat-' + cat">{{ categoryLabels[cat] }}</label>
+                  </div>
+                }
+              </div>
+              <app-chips-input label="Autres catégories (personnalisées)" hint="Ex. Volontariat international, Post-doctorat"
+                [(values)]="f.criteria.customCategories" (valuesChange)="changed()" />
+            </fieldset>
+          }
+
+          <!-- 2. Zone géographique -->
+          @case (1) {
+            <div class="check">
+              <input id="ce-world" type="checkbox" [(ngModel)]="f.criteria.geo.worldwide" />
+              <label for="ce-world">Monde entier</label>
+            </div>
+            @if (!f.criteria.geo.worldwide) {
+              <fieldset>
+                <legend>Continents</legend>
+                <div class="checks">
+                  @for (c of continents; track c[0]) {
+                    <div class="check">
+                      <input type="checkbox" [id]="'ce-cont-' + c[0]" [checked]="f.criteria.geo.continents.includes(c[0])"
+                        (change)="toggle(f.criteria.geo.continents, c[0], $any($event.target).checked)" />
+                      <label [for]="'ce-cont-' + c[0]">{{ c[1] }}</label>
+                    </div>
+                  }
+                </div>
+              </fieldset>
+              <app-country-multi-picker inputId="ce-countries" label="Pays"
+                hint="Ajoutez ou retirez des pays à tout moment ; le changement s'applique dès la prochaine recherche."
+                [(values)]="f.criteria.geo.countries" (valuesChange)="changed()" />
+              <app-chips-input label="Régions" hint="Ex. Bavière, Île-de-France, Casablanca-Settat" [(values)]="f.criteria.geo.regions" (valuesChange)="changed()" />
+              <app-chips-input label="Villes" hint="Ex. Casablanca, Berlin, Milan" [(values)]="f.criteria.geo.cities" (valuesChange)="changed()" />
+            }
+            <fieldset>
+              <legend>Exclusions (toujours prioritaires)</legend>
+              <app-country-multi-picker inputId="ce-excl-countries" label="Pays exclus" [(values)]="f.criteria.geo.excludedCountries" (valuesChange)="changed()" />
+              <app-chips-input label="Villes exclues" [(values)]="f.criteria.geo.excludedCities" (valuesChange)="changed()" />
+            </fieldset>
+            <fieldset>
+              <legend>Mode de travail ou d'études</legend>
+              <p class="hint">Laissez tout décoché pour accepter tous les modes.</p>
+              <div class="checks">
+                @for (w of workModes; track w[0]) {
+                  <div class="check">
+                    <input type="checkbox" [id]="'ce-wm-' + w[0]" [checked]="f.criteria.geo.workModes.includes(w[0])"
+                      (change)="toggle(f.criteria.geo.workModes, w[0], $any($event.target).checked)" />
+                    <label [for]="'ce-wm-' + w[0]">{{ w[1] }}</label>
+                  </div>
+                }
+              </div>
+              <div class="field">
+                <label for="ce-remote-scope">Télétravail</label>
+                <select id="ce-remote-scope" [(ngModel)]="f.criteria.geo.remoteScope">
+                  @for (r of remoteScopes; track r[0]) {
+                    <option [value]="r[0]">{{ r[1] }}</option>
+                  }
+                </select>
+              </div>
+            </fieldset>
+          }
+
+          <!-- 3. Critères -->
+          @case (2) {
+            <fieldset>
+              <legend>{{ isJob() ? 'Postes et compétences' : 'Formations et domaines' }}</legend>
+              <app-chips-input [label]="isJob() ? 'Intitulés de postes' : 'Intitulés de formations'"
+                [hint]="isJob() ? 'Ex. Développeur Java, Data Analyst' : 'Ex. Master Data Science, Informatik'"
+                [(values)]="f.criteria.titles" (valuesChange)="changed()" />
+              <app-chips-input label="Domaines" hint="Ex. Informatique, Finance, Génie civil" [(values)]="f.criteria.domains" (valuesChange)="changed()" />
+              @if (isJob()) {
+                <app-chips-input label="Compétences techniques" hint="Ex. Java, Spring Boot, SQL" [(values)]="f.criteria.skills" (valuesChange)="changed()" />
+                <app-chips-input label="Secteurs d'activité" [(values)]="f.criteria.sectors" (valuesChange)="changed()" />
+              }
+              <app-chips-input label="Mots-clés obligatoires" [(values)]="f.criteria.requiredKeywords" (valuesChange)="changed()" transform="lower" />
+              <app-chips-input label="Mots-clés exclus" [(values)]="f.criteria.excludedKeywords" (valuesChange)="changed()" transform="lower" />
+              <app-chips-input [label]="isJob() ? 'Entreprises ciblées' : 'Établissements ou organismes ciblés'"
+                [(values)]="f.criteria.targetOrganizations" (valuesChange)="changed()" />
+              <app-chips-input [label]="isJob() ? 'Entreprises exclues' : 'Établissements exclus'"
+                [(values)]="f.criteria.excludedOrganizations" (valuesChange)="changed()" />
+            </fieldset>
+
+            <fieldset>
+              <legend>Langues exigées</legend>
+              @for (l of f.criteria.languages; track $index; let i = $index) {
+                <div class="row lang-row">
+                  <select [attr.aria-label]="'Langue ' + (i + 1)" [(ngModel)]="l.code">
+                    <option value="">Choisir une langue…</option>
+                    @for (lg of languages; track lg.code) {
+                      <option [value]="lg.code">{{ lg.name }}</option>
+                    }
+                  </select>
+                  <select [attr.aria-label]="'Niveau ' + (i + 1)" [(ngModel)]="l.level">
+                    <option [ngValue]="null">Niveau indifférent</option>
+                    @for (lv of levels; track lv[0]) {
+                      <option [ngValue]="lv[0]">{{ lv[1] }}</option>
+                    }
+                  </select>
+                  <button type="button" class="btn btn-sm btn-link" (click)="removeAt(f.criteria.languages, i)">Retirer</button>
+                </div>
+              }
+              <button type="button" class="btn btn-sm" (click)="addLanguage()">+ Ajouter une langue</button>
+            </fieldset>
+
+            <div class="field narrow">
+              <label for="ce-pub">Publiée depuis moins de (jours)</label>
+              <input id="ce-pub" type="number" min="1" max="365" [(ngModel)]="f.criteria.publishedWithinDays" />
+            </div>
+
+            @if (f.criteria.job; as j) {
+              @if (f.family === 'JOB' || f.family === 'TRAINING') {
+                <fieldset>
+                  <legend>{{ isJob() ? 'Conditions du poste' : 'Conditions de la formation' }}</legend>
+                  <div class="form-grid cols-3">
+                    <div class="field"><label for="ce-expmin">Expérience min. (années)</label>
+                      <input id="ce-expmin" type="number" min="0" max="50" [(ngModel)]="j.experienceMin" /></div>
+                    <div class="field"><label for="ce-expmax">Expérience max. (années)</label>
+                      <input id="ce-expmax" type="number" min="0" max="50" [(ngModel)]="j.experienceMax" /></div>
+                    <div class="field"><label for="ce-edu">Niveau d'études</label>
+                      <input id="ce-edu" type="text" maxlength="60" placeholder="Ex. Bac+5" [(ngModel)]="j.educationLevel" /></div>
+                    <div class="field"><label for="ce-salmin">{{ isJob() ? 'Salaire minimum' : 'Rémunération minimum' }}</label>
+                      <input id="ce-salmin" type="number" min="0" step="100" [(ngModel)]="j.salaryMin" /></div>
+                    <div class="field"><label for="ce-salmax">{{ isJob() ? 'Salaire maximum' : 'Rémunération maximum' }}</label>
+                      <input id="ce-salmax" type="number" min="0" step="100" [(ngModel)]="j.salaryMax" /></div>
+                    <div class="field"><label for="ce-cur">Devise</label>
+                      <select id="ce-cur" [(ngModel)]="j.currency">
+                        <option [ngValue]="null">—</option>
+                        @for (c of currencies; track c) { <option [ngValue]="c">{{ c }}</option> }
+                      </select></div>
+                    <div class="field"><label for="ce-visa">Visa</label>
+                      <select id="ce-visa" [(ngModel)]="j.visa">
+                        <option [ngValue]="null">Indifférent</option>
+                        @for (v of visaOptions; track v[0]) { <option [ngValue]="v[0]">{{ v[1] }}</option> }
+                      </select></div>
+                    <div class="field"><label for="ce-avail">Disponible à partir du</label>
+                      <input id="ce-avail" type="date" [(ngModel)]="j.availableFrom" /></div>
+                  </div>
+                </fieldset>
+              }
+            }
+
+            @if (isAcademic() && f.criteria.academic; as a) {
+              <fieldset>
+                <legend>Critères académiques</legend>
+                <div class="form-grid cols-3">
+                  <div class="field"><label for="ce-spec">Spécialité</label>
+                    <input id="ce-spec" type="text" maxlength="100" [(ngModel)]="a.speciality" /></div>
+                  <div class="field"><label for="ce-inst">Établissements</label>
+                    <select id="ce-inst" [(ngModel)]="a.institutionType">
+                      @for (t of institutionTypes; track t[0]) { <option [ngValue]="t[0]">{{ t[1] }}</option> }
+                    </select></div>
+                  <div class="field"><label for="ce-intake">Rentrée visée</label>
+                    <input id="ce-intake" type="text" maxlength="20" placeholder="Ex. septembre 2027" [(ngModel)]="a.intake" /></div>
+                  <div class="field"><label for="ce-tuition">Frais de scolarité max. (par an)</label>
+                    <input id="ce-tuition" type="number" min="0" step="100" [(ngModel)]="a.maxTuition" /></div>
+                  <div class="field"><label for="ce-fee">Frais de candidature max.</label>
+                    <input id="ce-fee" type="number" min="0" step="10" [(ngModel)]="a.maxApplicationFee" /></div>
+                  <div class="field"><label for="ce-budget">Budget de vie mensuel</label>
+                    <input id="ce-budget" type="number" min="0" step="50" [(ngModel)]="a.monthlyBudget" /></div>
+                  <div class="field"><label for="ce-acur">Devise</label>
+                    <select id="ce-acur" [(ngModel)]="a.currency">
+                      <option [ngValue]="null">—</option>
+                      @for (c of currencies; track c) { <option [ngValue]="c">{{ c }}</option> }
+                    </select></div>
+                  <div class="field"><label for="ce-fund">Financement</label>
+                    <select id="ce-fund" [(ngModel)]="a.funding">
+                      @for (t of fundings; track t[0]) { <option [ngValue]="t[0]">{{ t[1] }}</option> }
+                    </select></div>
+                  <div class="field"><label for="ce-grade">Ma moyenne (sur 20 ou en %)</label>
+                    <input id="ce-grade" type="number" min="0" max="100" step="0.1" [(ngModel)]="a.minGrade" /></div>
+                  <div class="field"><label for="ce-deadline">Date limite après le</label>
+                    <input id="ce-deadline" type="date" [(ngModel)]="a.deadlineAfter" /></div>
+                </div>
+                <app-chips-input label="Langues d'enseignement" hint="Codes ISO (ex. en, de, it)" [(values)]="a.teachingLanguages"
+                  (valuesChange)="changed()" [suggestions]="langSuggestions" transform="lower" pattern="^[a-z]{2,3}$" patternMessage="Code de langue attendu" />
+                <app-chips-input label="Certifications que je possède ou prépare" hint="IELTS, TOEFL, TCF, DELF, Goethe, TestDaF…"
+                  [(values)]="a.certifications" (valuesChange)="changed()" [suggestions]="certSuggestions" />
+                <app-chips-input label="Diplômes que je peux présenter" [(values)]="a.acceptedDiplomas" (valuesChange)="changed()" />
+                <div class="checks">
+                  <div class="check"><input id="ce-sch" type="checkbox" [(ngModel)]="a.scholarshipRequired" /><label for="ce-sch">Bourse disponible obligatoire</label></div>
+                  <div class="check"><input id="ce-gre" type="checkbox" [(ngModel)]="a.withoutGreGmat" /><label for="ce-gre">Sans GRE ni GMAT</label></div>
+                  <div class="check"><input id="ce-cond" type="checkbox" [(ngModel)]="a.conditionalAdmission" /><label for="ce-cond">Admission conditionnelle possible</label></div>
+                  <div class="check"><input id="ce-work" type="checkbox" [(ngModel)]="a.workWhileStudying" /><label for="ce-work">Travail autorisé pendant les études</label></div>
+                </div>
+              </fieldset>
+            }
+          }
+
+          <!-- 4. Planification -->
+          @case (3) {
+            <div class="field">
+              <label for="ce-freq">Fréquence</label>
+              <select id="ce-freq" [(ngModel)]="f.schedule.frequency">
+                @for (q of frequencies; track q[0]) { <option [value]="q[0]">{{ q[1] }}</option> }
+              </select>
+            </div>
+            @if (f.schedule.frequency !== 'MANUAL') {
+              <fieldset>
+                <legend>Horaires (jusqu'à 6 par jour, une heure d'écart minimum)</legend>
+                @for (t of f.schedule.times; track $index; let i = $index) {
+                  <div class="row time-row">
+                    <input type="time" [attr.aria-label]="'Horaire ' + (i + 1)" [(ngModel)]="f.schedule.times[i]" />
+                    <button type="button" class="btn btn-sm btn-link" (click)="removeAt(f.schedule.times, i)">Retirer</button>
+                  </div>
+                }
+                @if (f.schedule.times.length < 6) {
+                  <button type="button" class="btn btn-sm" (click)="addTime()">+ Ajouter un horaire</button>
+                }
+              </fieldset>
+              <fieldset>
+                <legend>Jours{{ f.schedule.frequency === 'DAILY' ? ' (tous si aucun coché)' : '' }}</legend>
+                <div class="checks days">
+                  @for (d of days; track d[0]) {
+                    <div class="check">
+                      <input type="checkbox" [id]="'ce-day-' + d[0]" [checked]="f.schedule.days.includes(d[0])"
+                        (change)="toggle(f.schedule.days, d[0], $any($event.target).checked)" />
+                      <label [for]="'ce-day-' + d[0]">{{ d[1] }}</label>
+                    </div>
+                  }
+                </div>
+              </fieldset>
+              <div class="field">
+                <label for="ce-tz">Fuseau horaire</label>
+                <input id="ce-tz" type="text" list="ce-tz-list" [(ngModel)]="f.schedule.timezone" />
+                <datalist id="ce-tz-list">
+                  @for (z of timezones; track z) { <option [value]="z"></option> }
+                </datalist>
+              </div>
+            }
+            <div class="form-grid">
+              <div class="field"><label for="ce-start">Date de début (facultatif)</label>
+                <input id="ce-start" type="date" [(ngModel)]="f.startsOn" /></div>
+              <div class="field"><label for="ce-end">Date de fin (vide = durée illimitée)</label>
+                <input id="ce-end" type="date" [(ngModel)]="f.endsOn" /></div>
+            </div>
+          }
+
+          <!-- 5. Candidature et documents -->
+          @case (4) {
+            <fieldset>
+              <legend>Mode de fonctionnement</legend>
+              @for (m of modes; track m) {
+                <label class="mode" [class.selected]="f.mode === m">
+                  <input type="radio" name="ce-mode" [value]="m" [checked]="f.mode === m" (change)="f.mode = m; changed()" />
+                  <span><strong>{{ modeLabels[m] }}</strong><br /><span class="small muted">{{ modeHints[m] }}</span></span>
+                </label>
+              }
+              @if (f.mode === 'AUTOMATIC') {
+                <p class="alert alert-info small">L'envoi automatique sera disponible à l'étape S7. D'ici là, cette campagne
+                  préparera les dossiers comme en mode assisté.</p>
+              }
+            </fieldset>
+            <div class="form-grid cols-3">
+              <div class="field"><label for="ce-score">Score minimum (sur 100)</label>
+                <span class="hint" id="ce-score-hint">Les opportunités en dessous sont ignorées.</span>
+                <input id="ce-score" type="number" min="0" max="100" [(ngModel)]="f.minScore" aria-describedby="ce-score-hint" /></div>
+              <div class="field"><label for="ce-qd">Candidatures max. par jour</label>
+                <input id="ce-qd" type="number" min="0" max="50" [(ngModel)]="f.dailyQuota" /></div>
+              <div class="field"><label for="ce-qw">Candidatures max. par semaine</label>
+                <input id="ce-qw" type="number" min="0" max="200" [(ngModel)]="f.weeklyQuota" /></div>
+            </div>
+            <fieldset>
+              <legend>Documents que l'agent peut utiliser</legend>
+              @if (!documents().length) {
+                <p class="muted">Aucun document pour l'instant. Ajoutez vos CV, diplômes, relevés… dans
+                  <a routerLink="/profile">Profil et documents</a>, puis revenez ici.</p>
+              } @else {
+                <div class="checks docs">
+                  @for (d of documents(); track d.id) {
+                    <div class="check">
+                      <input type="checkbox" [id]="'ce-doc-' + d.id" [checked]="f.documentIds.includes(d.id)"
+                        (change)="toggle(f.documentIds, d.id, $any($event.target).checked)" />
+                      <label [for]="'ce-doc-' + d.id">{{ docLabel(d) }}</label>
+                    </div>
+                  }
+                </div>
+              }
+              @if (missingRecommended().length) {
+                <p class="hint">Conseillé pour ce type de campagne, mais absent de vos documents :
+                  {{ missingRecommendedLabels() }}.</p>
+              }
+            </fieldset>
+          }
+        }
+
+        @if (errors().length) {
+          <div class="alert alert-warning" role="alert">
+            <ul class="list-plain">
+              @for (e of errors(); track e) { <li>{{ e }}</li> }
+            </ul>
+          </div>
+        }
+
+        <div class="row nav-row">
+          @if (step() > 0) {
+            <button type="button" class="btn" (click)="go(step() - 1)">← Précédent</button>
+          }
+          <span class="spacer"></span>
+          @if (step() < steps.length - 1) {
+            @if (id()) {
+              <button type="button" class="btn" (click)="save(false)" [disabled]="saving()">Enregistrer</button>
+            }
+            <button type="button" class="btn btn-primary" (click)="go(step() + 1)">Suivant →</button>
+          } @else {
+            <button type="button" class="btn" (click)="save(false)" [disabled]="saving()">
+              {{ id() ? 'Enregistrer' : 'Créer en brouillon' }}
+            </button>
+            @if (campaign()?.status !== 'ACTIVE') {
+              <button type="button" class="btn btn-primary" (click)="save(true)" [disabled]="saving()">
+                @if (saving()) { <span class="spinner" aria-hidden="true"></span> }
+                {{ id() ? 'Enregistrer et activer' : 'Créer et activer' }}
+              </button>
+            }
+          }
+        </div>
+      </section>
+
+      <aside class="card recap" aria-label="Résumé de la campagne">
+        <h2>Résumé</h2>
+        @if (summary(); as s) {
+          <dl>
+            <dt>Nom</dt><dd>{{ f.name || '—' }}</dd>
+            <dt>Type</dt><dd>{{ familyIcons[f.family] }} {{ familyLabels[f.family] }}</dd>
+            <dt>Catégories</dt><dd>{{ s.categories }}</dd>
+            <dt>Zone</dt><dd>{{ s.geo }}</dd>
+            <dt>Recherche</dt><dd>{{ s.schedule }}</dd>
+            <dt>Mode</dt><dd>{{ modeLabels[f.mode] }}</dd>
+            <dt>Seuil et quotas</dt><dd>score ≥ {{ f.minScore }} · {{ f.dailyQuota }}/jour · {{ f.weeklyQuota }}/semaine</dd>
+            <dt>Documents</dt><dd>{{ f.documentIds.length }} sélectionné(s)</dd>
+          </dl>
+        }
+        @if (id()) {
+          <h3>Historique des recherches</h3>
+          @if (!executions().length) {
+            <p class="small muted">Aucune recherche exécutée pour l'instant. Activez la campagne ou lancez une recherche depuis la liste.</p>
+          } @else {
+            <ul class="list-plain small">
+              @for (e of executions(); track e.id) {
+                <li class="exec"><strong>{{ e.startedAt | date: 'd MMM HH:mm' }}</strong> · {{ e.trigger === 'MANUAL' ? 'manuelle' : 'planifiée' }} · {{ execLabels[e.status] }}<br />{{ e.summary }}</li>
+              }
+            </ul>
+          }
+        }
+      </aside>
+    </div>
+  } @else {
+    <p class="card empty">Chargement…</p>
+  }
+</div>

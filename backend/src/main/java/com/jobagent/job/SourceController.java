@@ -16,7 +16,7 @@ public class SourceController {
     @GetMapping
     public List<SourceDto> list() {
         return sources.findAllByOrderByNameAsc().stream().map(SourceDto::of)
-                .map(s -> new SourceDto(s.id(), s.name(), s.type(), s.baseUrl(), s.enabled(), s.lastSync(), s.termsNote(), null))
+                .map(s -> new SourceDto(s.id(), s.name(), s.type(), s.baseUrl(), s.enabled(), s.lastSync(), s.termsNote(), null, s.family(), s.official()))
                 .toList();
     }
 }

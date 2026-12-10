@@ -1,5 +1,5 @@
 <header class="ob-header">
-  <span class="brand">JobAgent <span>AI</span></span>
+  <app-brand-mark tone="light" />
   <span class="spacer"></span>
   <button type="button" (click)="logout()">Déconnexion</button>
 </header>
@@ -27,7 +27,7 @@
     @case (0) {
       <section class="card" aria-labelledby="st-title">
         <h2 id="st-title" #stepHeading tabindex="-1">Étape 1 — Vos consentements</h2>
-        <p>Vous pouvez modifier ces choix à tout moment dans Paramètres › Confidentialité.</p>
+        <p>Vous pouvez modifier ces choix à tout moment dans Paramètres › Compte et confidentialité.</p>
 
         <div class="consent">
           <div class="check">
@@ -36,7 +36,7 @@
             <label for="c-data"><strong>Traitement de mes données (obligatoire)</strong></label>
           </div>
           <p id="c-data-d">
-            J'accepte que JobAgent AI conserve mon profil, mes documents, mes préférences et l'historique de mes candidatures
+            J'accepte que OpportunityAI conserve mon profil, mes documents, mes préférences et l'historique de mes candidatures
             pour rechercher des offres et préparer mes dossiers. Sans ce consentement, le service ne peut pas fonctionner.
           </p>
         </div>
@@ -61,7 +61,7 @@
             <label for="c-mail"><strong>Lecture de ma boîte Gmail</strong></label>
           </div>
           <p id="c-mail-d">
-            J'autorise JobAgent AI à lire uniquement les réponses aux candidatures envoyées depuis la plateforme, afin de les
+            J'autorise OpportunityAI à lire uniquement les réponses aux candidatures envoyées depuis la plateforme, afin de les
             classer (accusé de réception, refus, entretien…) et de proposer des relances. Nécessite aussi de connecter Gmail.
           </p>
         </div>
@@ -110,7 +110,7 @@
     @case (2) {
       <section class="card" aria-labelledby="st-title">
         <h2 id="st-title" #stepHeading tabindex="-1">Étape 3 — Votre profil</h2>
-        <p>Vérifiez et complétez votre profil. Marquez « Inconnu » ce que vous ne pouvez pas affirmer avec certitude.</p>
+        <p>Vérifiez et complétez votre profil. Marquez « À vérifier » ce que vous ne pouvez pas affirmer avec certitude.</p>
         @if (profile(); as p) {
           <form (ngSubmit)="saveProfile()" aria-label="Profil">
             <app-profile-form [profile]="p" />

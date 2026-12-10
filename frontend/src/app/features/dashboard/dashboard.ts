@@ -1,9 +1,11 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { ApplicationsService } from '../../core/api/applications.service';
+import { AgendaItem } from '../../core/models';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DashboardService } from '../../core/api/dashboard.service';
 import { countryName } from '../../core/labels';
-import { AgentState, Dashboard } from '../../core/models';
+import { Dashboard } from '../../core/models';
 import { ScoreBadge } from '../../shared/score-badge';
 import { StatusBadge } from '../../shared/status-badge';
 import { VisaBadge } from '../../shared/visa-badge';
@@ -27,7 +29,7 @@ export function responseRatePercent(rate: number | null | undefined): number {
       <div aria-live="polite" class="visually-hidden">{{ loading() ? 'Chargement du tableau de bord…' : '' }}</div>
 
       @if (data(); as d) {
-        <app-agent-bar [state]="d.agent" (changed)="onAgent($event)" />
+        <app-agent-bar />
 
         <section aria-label="Indicateurs clés" class="kpis">
           <div class="kpi">
@@ -117,6 +119,28 @@ export function responseRatePercent(rate: number | null | undefined): number {
               }
             </ul>
           </section>
+
+          <section class="card" aria-labelledby="agenda-title">
+            <div class="page-header">
+              <h2 id="agenda-title">Prochaines échéances</h2>
+              <a routerLink="/agenda">Toutes les échéances</a>
+            </div>
+            <ul class="list-plain">
+              @for (it of agenda(); track $index) {
+                <li>
+                  <a [routerLink]="it.link"><strong>{{ it.title }}</strong></a>
+                  <div class="small" [class.overdue]="it.overdue">
+                    {{ it.type === 'INTERVIEW' ? (it.at | date: 'EEEE d MMMM, HH:mm') : (it.at | date: 'EEEE d MMMM') }}
+                    @if (it.detail) {
+                      <span class="muted"> · {{ it.detail }}</span>
+                    }
+                  </div>
+                </li>
+              } @empty {
+                <li class="empty">Aucun entretien, date limite ou relance à venir.</li>
+              }
+            </ul>
+          </section>
         </div>
       } @else if (!loading()) {
         <p class="card empty">Impossible de charger le tableau de bord.</p>
@@ -127,6 +151,7 @@ export function responseRatePercent(rate: number | null | undefined): number {
   `,
   styles: `
     .d-block { display: block; }
+    .overdue { color: var(--pomegranate); font-weight: 600; }
     .kpi-link { text-decoration: none; color: inherit; }
     .kpi-link:hover { border-color: var(--accent); }
     @media (min-width: 1100px) { .dash-grid { grid-template-columns: 3fr 2fr; } }
@@ -134,6 +159,8 @@ export function responseRatePercent(rate: number | null | undefined): number {
 })
 export class DashboardPage implements OnInit {
   private readonly api = inject(DashboardService);
+  private readonly apps = inject(ApplicationsService);
+  protected readonly agenda = signal<AgendaItem[]>([]);
   protected readonly data = signal<Dashboard | null>(null);
   protected readonly loading = signal(true);
   protected readonly rate = computed(() => responseRatePercent(this.data()?.responseRate));
@@ -141,6 +168,7 @@ export class DashboardPage implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.apps.agenda().subscribe({ next: (list) => this.agenda.set(list.slice(0, 5)), error: () => this.agenda.set([]) });
   }
 
   protected load(): void {
@@ -154,7 +182,4 @@ export class DashboardPage implements OnInit {
     });
   }
 
-  protected onAgent(agent: AgentState): void {
-    this.data.update((d) => (d ? { ...d, agent } : d));
-  }
 }

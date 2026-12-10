@@ -48,6 +48,12 @@ public final class FactChecker {
 
     public static Result check(String coverLetter, String emailSubject, String emailBody, String cvVariant,
                                List<Answer> answers, ProfileData profile, String jobCountry) {
+        return check(coverLetter, emailSubject, emailBody, cvVariant, answers, profile, jobCountry, null);
+    }
+
+    /** Le titre de l'offre peut etre cite tel quel (ex. "Developpeur Java") sans affirmer la competence. */
+    public static Result check(String coverLetter, String emailSubject, String emailBody, String cvVariant,
+                               List<Answer> answers, ProfileData profile, String jobCountry, String jobTitle) {
         List<String> violations = new ArrayList<>();
         StringBuilder all = new StringBuilder();
         for (String s : new String[]{coverLetter, emailSubject, emailBody, cvVariant}) if (s != null) all.append(s).append('\n');
@@ -58,7 +64,13 @@ public final class FactChecker {
         // 1. Competences
         Set<String> confirmed = new HashSet<>();
         for (var s : profile.confirmedSkills()) confirmed.add(SkillVocabulary.canonical(s.name()));
-        for (String skill : SkillVocabulary.find(text)) {
+        // Le titre du profil et les intitules d'experiences confirmees sont des faits valides par l'utilisatrice.
+        if (profile.headline() != null) confirmed.addAll(SkillVocabulary.find(profile.headline()));
+        profile.experiences().stream().filter(e -> e.status() == com.jobagent.profile.FactStatus.CONFIRMED)
+                .forEach(e -> confirmed.addAll(SkillVocabulary.find(e.title())));
+        String skillText = jobTitle == null || jobTitle.isBlank() ? text
+                : text.replaceAll("(?i)" + java.util.regex.Pattern.quote(jobTitle.trim()), " ");
+        for (String skill : SkillVocabulary.find(skillText)) {
             if (!confirmed.contains(skill) && !("Spring".equals(skill) && confirmed.contains("Spring Boot"))) {
                 violations.add("Competence non confirmee dans votre profil : " + skill);
             }

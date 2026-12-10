@@ -7,7 +7,9 @@ spring:
 jobagent:
   security:
     jwt-secret: dGVzdC1zZWNyZXQtZmljdGlmLXVuaXF1ZW1lbnQtcG91ci1sZXMtdGVzdHMtMDEyMzQ1Njc4OQ==
-    internal-token: jeton-interne-de-test
+    internal-token: jeton-interne-de-test-fictif-0123
+    # Les tests creent de nombreux comptes fictifs dans la meme minute
+    auth-per-minute: 200
     encryption-key: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
   storage:
     path: ./target/test-documents
@@ -15,3 +17,10 @@ jobagent:
     provider: template
   mail:
     mode: DRY_RUN
+  # Pas de planificateur en arriere-plan pendant les tests : ils appellent l'orchestrateur explicitement.
+  orchestrator:
+    enabled: false
+  reminders:
+    initial-delay-ms: 36000000
+  replies:
+    initial-delay-ms: 36000000

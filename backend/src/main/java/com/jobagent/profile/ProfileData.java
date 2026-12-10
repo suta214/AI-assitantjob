@@ -15,7 +15,7 @@ public record ProfileData(
         @Email @Size(max = 320) String email,
         @Size(max = 40) String phone,
         @Size(max = 120) String city,
-        @Pattern(regexp = "^[A-Z]{2}$", message = "Code pays ISO a 2 lettres") String country,
+        @Pattern(regexp = "^[A-Z]{2}$", message = "choisissez un pays dans la liste") String country,
         @Size(max = 3000) String summary,
         @Valid @Size(max = 100) List<Skill> skills,
         @Valid @Size(max = 20) List<Language> languages,
@@ -29,24 +29,24 @@ public record ProfileData(
         @Valid SalaryExpectation salaryExpectation,
         Instant updatedAt) {
 
-    public record Skill(@NotBlank @Size(max = 80) String name,
+    public record Skill(@NotBlank(message = "nom de la compétence obligatoire") @Size(max = 80) String name,
                         @Pattern(regexp = "^(BEGINNER|INTERMEDIATE|ADVANCED|EXPERT)$") String level,
                         @NotNull FactStatus status) {}
 
-    public record Language(@NotBlank @Pattern(regexp = "^[a-z]{2,3}$") String code,
+    public record Language(@NotBlank(message = "choisissez une langue dans la liste") @Pattern(regexp = "^[a-z]{2,3}$", message = "choisissez une langue dans la liste") String code,
                            @Size(max = 60) String name,
                            @Pattern(regexp = "^(A1|A2|B1|B2|C1|C2|NATIVE)$") String level,
                            boolean certified,
                            @NotNull FactStatus status) {}
 
-    public record Experience(@NotBlank @Size(max = 200) String title, @Size(max = 200) String company,
+    public record Experience(@NotBlank(message = "intitulé du poste obligatoire") @Size(max = 200) String title, @Size(max = 200) String company,
                              @Size(max = 200) String location,
-                             @Pattern(regexp = "^\\d{4}-\\d{2}$") String startDate,
-                             @Pattern(regexp = "^\\d{4}-\\d{2}$") String endDate,
+                             @Pattern(regexp = "^\\d{4}-\\d{2}$", message = "date au format mois/année") String startDate,
+                             @Pattern(regexp = "^\\d{4}-\\d{2}$", message = "date au format mois/année") String endDate,
                              @Size(max = 3000) String description,
                              @NotNull FactStatus status) {}
 
-    public record Education(@NotBlank @Size(max = 200) String degree, @Size(max = 200) String school,
+    public record Education(@NotBlank(message = "nom du diplôme obligatoire") @Size(max = 200) String degree, @Size(max = 200) String school,
                             @Size(max = 200) String field, @Min(1950) @Max(2100) Integer year,
                             @NotNull FactStatus status) {}
 

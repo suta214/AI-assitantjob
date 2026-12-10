@@ -40,6 +40,43 @@ public class JobOffer {
     private Instant expiresAt;
     private boolean expired;
     private Instant collectedAt = Instant.now();
+    @Enumerated(EnumType.STRING)
+    private OpportunityFamily family = OpportunityFamily.JOB;
+    /** Categorie fine : type de contrat pour un emploi (CDI, INTERNSHIP...), niveau pour l academique (MASTER...). */
+    private String category;
+    @Enumerated(EnumType.STRING)
+    private Availability availability = Availability.TO_VERIFY;
+    /** Date limite de candidature, uniquement si la source la publie : jamais estimee. */
+    private Instant deadlineAt;
+    private Instant lastVerifiedAt;
+    /** Details propres a la famille (frais, langue d enseignement, rentree...), en JSON. */
+    @Column(columnDefinition = "TEXT")
+    private String details;
+
+    @PrePersist
+    @PreUpdate
+    void syncOpportunityFields() {
+        if (category == null && contractType != null) category = contractType.name();
+        if (expired) availability = Availability.CLOSED;
+    }
+
+    /** La page de l offre a ete lue avec succes a cet instant : elle etait en ligne. */
+    public void markVerifiedOpen(Instant at) {
+        this.lastVerifiedAt = at;
+        this.availability = expired ? Availability.CLOSED : Availability.OPEN;
+    }
+
+    public OpportunityFamily getFamily() { return family; }
+    public void setFamily(OpportunityFamily family) { this.family = family == null ? OpportunityFamily.JOB : family; }
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+    public Availability getAvailability() { return availability; }
+    public void setAvailability(Availability availability) { this.availability = availability; }
+    public Instant getDeadlineAt() { return deadlineAt; }
+    public void setDeadlineAt(Instant deadlineAt) { this.deadlineAt = deadlineAt; }
+    public Instant getLastVerifiedAt() { return lastVerifiedAt; }
+    public String getDetails() { return details; }
+    public void setDetails(String details) { this.details = details; }
 
     protected JobOffer() {}
 

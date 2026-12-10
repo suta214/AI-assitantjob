@@ -1,6 +1,6 @@
 <div class="page">
   <div class="page-header">
-    <h1>Offres</h1>
+    <h1>Opportunités</h1>
     <button type="button" class="btn btn-primary" (click)="importOpen.set(true)">Importer une offre</button>
   </div>
 
@@ -9,6 +9,15 @@
       <div class="field">
         <label for="f-q">Recherche</label>
         <input id="f-q" name="q" type="search" [(ngModel)]="filters.q" placeholder="Poste, entreprise, mot-clé…" />
+      </div>
+      <div class="field">
+        <label for="f-family">Type</label>
+        <select id="f-family" name="family" [(ngModel)]="filters.family">
+          <option value="">Tous les types</option>
+          @for (f of families; track f) {
+            <option [value]="f">{{ familyIcons[f] }} {{ familyShort[f] }}</option>
+          }
+        </select>
       </div>
       <div class="field">
         <label for="f-country">Pays</label>
@@ -83,6 +92,16 @@
             <app-visa-badge [status]="j.visaStatus" />
           </div>
           <div class="job-meta">
+            @if (j.family) {
+              <span class="badge badge-neutral">{{ familyIcons[j.family] }} {{ familyShort[j.family] }}</span>
+            }
+            @if (j.family && j.family !== 'JOB' && j.availability) {
+              <span class="badge" [class.badge-success]="j.availability === 'OPEN'" [class.badge-warning]="j.availability === 'TO_VERIFY'"
+                [class.badge-danger]="j.availability === 'CLOSED'">{{ availabilityLabels[j.availability] }}</span>
+            }
+            @if (j.deadlineAt) {
+              <span [class.text-danger]="deadlinePassed(j)">Date limite : {{ j.deadlineAt | date: 'dd/MM/yyyy' }}{{ deadlinePassed(j) ? ' (dépassée)' : '' }}</span>
+            }
             <span>{{ j.company }}</span>
             <span>{{ j.location }} ({{ country(j.country) }})</span>
             <span>{{ remoteLabels[j.remoteType] ?? j.remoteType }}</span>

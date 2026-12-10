@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { AuthAside } from './auth-aside';
 import { AuthService } from '../../core/api/auth.service';
 
 export function passwordsMatch(group: AbstractControl): ValidationErrors | null {
@@ -11,11 +12,11 @@ export function passwordsMatch(group: AbstractControl): ValidationErrors | null 
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AuthAside],
   styleUrl: './auth.css',
   template: `
+    <app-auth-aside />
     <main>
-      <p class="auth-brand" aria-hidden="true">JobAgent <span>AI</span></p>
       <div class="auth-card">
         <h1>Créer un compte</h1>
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>

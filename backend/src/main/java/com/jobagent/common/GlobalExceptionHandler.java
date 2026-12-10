@@ -48,6 +48,8 @@ public class GlobalExceptionHandler {
         for (FieldError fe : e.getBindingResult().getFieldErrors()) {
             errors.putIfAbsent(fe.getField(), fe.getDefaultMessage());
         }
+        // Noms des champs seulement (jamais les valeurs, qui peuvent etre personnelles).
+        log.info("Validation refusee : champs {}", errors.keySet());
         ProblemDetail pd = problem(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION, "Donnees invalides");
         pd.setProperty("errors", errors);
         return pd;

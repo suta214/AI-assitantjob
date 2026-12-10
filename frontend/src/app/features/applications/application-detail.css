@@ -57,3 +57,18 @@
   border-radius: 50%;
   background: var(--accent);
 }
+
+.iv-form {
+  display: grid;
+  gap: 0 1rem;
+  grid-template-columns: minmax(12rem, 16rem) 1fr;
+  align-items: end;
+}
+.iv-form .row {
+  grid-column: 1 / -1;
+}
+@media (max-width: 640px) {
+  .iv-form {
+    grid-template-columns: 1fr;
+  }
+}

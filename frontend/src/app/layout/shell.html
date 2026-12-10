@@ -1,51 +1,73 @@
 <a class="skip-link" href="#main">Aller au contenu principal</a>
-<header class="topbar">
-  <button
-    type="button"
-    class="menu-btn"
-    (click)="toggleMenu()"
-    [attr.aria-expanded]="menuOpen()"
-    aria-controls="main-nav"
-  >
-    <span aria-hidden="true">☰</span>
+
+<!-- Barre mobile : visible sous 960 px, ouvre le rail en panneau -->
+<header class="mobile-bar">
+  <button type="button" class="icon-btn" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen()" aria-controls="main-nav">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons['menu']" /></svg>
     <span class="visually-hidden">Menu principal</span>
   </button>
-  <a routerLink="/dashboard" class="brand">JobAgent <span>AI</span></a>
+  <a routerLink="/dashboard" class="brand-link"><app-brand-mark tone="light" /></a>
   <span class="spacer"></span>
-  <a
-    routerLink="/notifications"
-    class="bell"
-    [attr.aria-label]="'Notifications, ' + notifications.unreadCount() + ' non lue(s)'"
-  >
-    <span aria-hidden="true">🔔</span>
+  <a routerLink="/notifications" class="icon-btn bell" [attr.aria-label]="'Notifications, ' + notifications.unreadCount() + ' non lue(s)'">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons['bell']" /></svg>
     @if (notifications.unreadCount() > 0) {
-      <span class="bell-count" aria-hidden="true">{{ notifications.unreadCount() > 99 ? '99+' : notifications.unreadCount() }}</span>
+      <span class="count" aria-hidden="true">{{ notifications.unreadCount() > 99 ? '99+' : notifications.unreadCount() }}</span>
     }
   </a>
-  <span class="user-name">{{ store.user()?.fullName }}</span>
-  <button type="button" class="logout" (click)="logout()">Déconnexion</button>
 </header>
 
 <div class="layout">
-  <nav id="main-nav" class="sidebar" [class.open]="menuOpen()" aria-label="Navigation principale">
-    <ul>
+  @if (menuOpen()) {
+    <div class="scrim" (click)="toggleMenu()" aria-hidden="true"></div>
+  }
+  <nav id="main-nav" class="rail" [class.open]="menuOpen()" aria-label="Navigation principale">
+    <a routerLink="/dashboard" class="rail-brand brand-link"><app-brand-mark tone="light" /></a>
+
+    <ul class="rail-nav">
       @for (item of nav; track item.path) {
         <li>
           <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
-            <span class="nav-icon" aria-hidden="true">{{ item.icon }}</span>{{ item.label }}
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[item.icon]" /></svg>
+            <span class="label">{{ item.label }}</span>
+            @if (item.path === '/notifications' && notifications.unreadCount() > 0) {
+              <span class="count" [attr.aria-label]="notifications.unreadCount() + ' non lue(s)'">{{ notifications.unreadCount() > 99 ? '99+' : notifications.unreadCount() }}</span>
+            }
           </a>
         </li>
       }
       @if (store.isAdmin()) {
         <li>
           <a routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page">
-            <span class="nav-icon" aria-hidden="true">★</span>Administration
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons['admin']" /></svg>
+            <span class="label">Administration</span>
           </a>
         </li>
       }
     </ul>
+
+    <div class="rail-user">
+      <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+      <span class="who">
+        <span class="who-name">{{ store.user()?.fullName }}</span>
+        <span class="who-mail">{{ store.user()?.email }}</span>
+      </span>
+      <button type="button" class="icon-btn" (click)="logout()" title="Se déconnecter">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons['logout']" /></svg>
+        <span class="visually-hidden">Se déconnecter</span>
+      </button>
+    </div>
   </nav>
+
   <main id="main" tabindex="-1" class="content">
+    @if (showBack()) {
+      <div class="content-top">
+        <button type="button" class="back-btn" (click)="goBack()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons['back']" /></svg>
+          Retour
+        </button>
+      </div>
+    }
     <router-outlet />
   </main>
+  <app-assistant-chat />
 </div>

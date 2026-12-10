@@ -34,12 +34,9 @@
             Voir le dossier ({{ j.applicationStatus ? statusLabels[j.applicationStatus] : '' }})
           </a>
         } @else {
-          <button type="button" class="btn btn-primary" (click)="prepare()" [disabled]="blocked() || !!busy()"
-            [attr.aria-describedby]="blocked() ? 'blocked-reason' : null">
-            @if (busy() === 'prepare') {
-              <span class="spinner" aria-hidden="true"></span>
-            }
-            Préparer un dossier
+          <button type="button" class="btn btn-primary" (click)="prepare()" [disabled]="!!busy() || blocked()"
+                  [attr.aria-describedby]="blocked() ? 'blocked-reason' : null">
+            {{ busy() === 'prepare' ? 'Rédaction du dossier…' : 'Préparer le dossier' }}
           </button>
         }
       </div>

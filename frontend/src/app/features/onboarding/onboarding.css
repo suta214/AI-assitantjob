@@ -1,23 +1,16 @@
 .ob-header {
-  background: var(--navy);
+  background: var(--majorelle) var(--zellige);
   color: #fff;
-  padding: 0.75rem 1rem;
+  padding: 0.8rem 1.25rem;
   display: flex;
   align-items: center;
   gap: 1rem;
 }
-.ob-header .brand {
-  font-weight: 800;
-  font-size: 1.15rem;
-}
-.ob-header .brand span {
-  color: #7fd8d9;
-}
 .ob-header button {
   background: transparent;
   color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius);
   min-height: 2.5rem;
   padding: 0.25rem 0.75rem;
   font: inherit;

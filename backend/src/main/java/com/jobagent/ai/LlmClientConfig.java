@@ -15,6 +15,8 @@ public class LlmClientConfig {
         String provider = props.ai().provider() == null ? "template" : props.ai().provider().toLowerCase();
         LlmClient client = switch (provider) {
             case "anthropic" -> new AnthropicLlmClient(props);
+            case "gemini" -> new GeminiLlmClient(props, System.getenv("GEMINI_API_KEY"));
+            case "openai" -> new OpenAiLlmClient(props, System.getenv("OPENAI_API_KEY"));
             case "ollama" -> new OllamaLlmClient(props);
             default -> new TemplateLlmClient();
         };

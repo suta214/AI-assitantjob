@@ -13,13 +13,14 @@ import { ToastService } from '../../core/toast.service';
 import { DocumentsSection } from '../profile/documents-section';
 import { CvAutofill } from '../profile/cv-autofill';
 import { ProfileForm } from '../profile/profile-form';
+import { BrandMark } from '../../shared/brand-mark';
 import { PreferencesForm, preferencesError } from '../preferences/preferences-form';
 
 const STEPS = ['Consentements', 'CV', 'Profil', 'Préférences'] as const;
 
 @Component({
   selector: 'app-onboarding',
-  imports: [FormsModule, ProfileForm, PreferencesForm, DocumentsSection, CvAutofill],
+  imports: [FormsModule, ProfileForm, PreferencesForm, DocumentsSection, CvAutofill, BrandMark],
   templateUrl: './onboarding.html',
   styleUrl: './onboarding.css',
 })
@@ -136,7 +137,7 @@ export class OnboardingPage implements OnInit {
         next: (user) => {
           this.busy.set(false);
           if (user?.onboardingCompleted) {
-            this.toasts.success('Bienvenue !', 'Votre espace JobAgent AI est prêt.');
+            this.toasts.success('Bienvenue !', 'Votre espace OpportunityAI est prêt.');
             void this.router.navigateByUrl('/dashboard');
           } else {
             this.toasts.warning(

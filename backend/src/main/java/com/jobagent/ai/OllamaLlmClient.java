@@ -14,18 +14,7 @@ import java.util.Map;
 
 /** Generation via un serveur Ollama (modele local ou serveur dedie), sortie contrainte par schema JSON. */
 public class OllamaLlmClient implements LlmClient {
-    private static final Map<String, Object> STRING = Map.of("type", "string");
-    private static final Map<String, Object> STRINGS = Map.of("type", "array", "items", STRING);
-    private static final Map<String, Object> SCHEMA = Map.of(
-            "type", "object",
-            "required", List.of("language", "coverLetter", "emailSubject", "emailBody", "cvVariant", "answers",
-                    "factsUsed", "warnings", "unknowns"),
-            "properties", Map.of(
-                    "language", STRING, "coverLetter", STRING, "emailSubject", STRING, "emailBody", STRING,
-                    "cvVariant", STRING, "factsUsed", STRINGS, "warnings", STRINGS, "unknowns", STRINGS,
-                    "answers", Map.of("type", "array", "items", Map.of("type", "object",
-                            "required", List.of("question", "answer", "category"),
-                            "properties", Map.of("question", STRING, "answer", STRING, "category", STRING)))));
+    private static final Map<String, Object> SCHEMA = DraftSchema.schema(false);
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final String baseUrl;

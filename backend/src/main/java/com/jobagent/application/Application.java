@@ -61,6 +61,8 @@ public class Application {
     private int followUpCount;
     private Instant lastFollowUpAt;
     private Instant lastMessageAt;
+    private Instant interviewAt;
+    private String interviewNote;
     private String generationError;
     private Instant createdAt = Instant.now();
     private Instant updatedAt = Instant.now();
@@ -165,6 +167,10 @@ public class Application {
     public void recordFollowUp() { this.followUpCount++; this.lastFollowUpAt = Instant.now(); }
     public Instant getLastFollowUpAt() { return lastFollowUpAt; }
     public Instant getLastMessageAt() { return lastMessageAt; }
+    public Instant getInterviewAt() { return interviewAt; }
+    public void setInterviewAt(Instant interviewAt) { this.interviewAt = interviewAt; }
+    public String getInterviewNote() { return interviewNote; }
+    public void setInterviewNote(String interviewNote) { this.interviewNote = interviewNote; }
     public void setLastMessageAt(Instant lastMessageAt) { this.lastMessageAt = lastMessageAt; }
     public String getGenerationError() { return generationError; }
     public void setGenerationError(String generationError) { this.generationError = generationError; }

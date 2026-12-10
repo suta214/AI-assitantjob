@@ -1,0 +1,32 @@
+# Surcouche de production : à utiliser UNIQUEMENT sur le serveur, avec
+#   docker compose -f docker-compose.yml -f deployment/docker-compose.prod.yml up -d --build
+# Voir docs/guide-deploiement.md. Les noms des conteneurs, volumes et de la base ne changent pas.
+services:
+  web:
+    build: ./frontend
+    container_name: jobagent-web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      JOBAGENT_DOMAIN: ${JOBAGENT_DOMAIN:?Set JOBAGENT_DOMAIN in .env}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+  backend:
+    # Plus aucun port ouvert vers l'extérieur : seul "web" lui parle, par le réseau interne Docker.
+    ports: !reset []
+    environment:
+      JOBAGENT_PUBLIC_URL: https://${JOBAGENT_DOMAIN:?Set JOBAGENT_DOMAIN in .env}
+      JOBAGENT_SECURE_COOKIES: "true"
+      JOBAGENT_LOG_RESET_LINKS: "false"
+      GOOGLE_REDIRECT_URI: https://${JOBAGENT_DOMAIN}/api/connectors/gmail/callback
+
+volumes:
+  caddy_data:
+  caddy_config:

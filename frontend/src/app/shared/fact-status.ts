@@ -3,7 +3,7 @@ import { FactStatus } from '../core/models';
 
 let factSeq = 0;
 
-/** Bascule accessible Confirmé / Inconnu pour un fait du profil (groupe de boutons radio). */
+/** Bascule accessible Confirmé / À vérifier pour un fait du profil (groupe de boutons radio). */
 @Component({
   selector: 'app-fact-status',
   template: `
@@ -16,7 +16,7 @@ let factSeq = 0;
       </label>
       <label [class.on]="status() === 'UNKNOWN'">
         <input type="radio" [name]="name" value="UNKNOWN" [checked]="status() === 'UNKNOWN'" (change)="status.set('UNKNOWN')" />
-        Inconnu
+        À vérifier
       </label>
     </fieldset>
   `,

@@ -1,0 +1,40 @@
+.state { margin-top: -0.5rem; }
+.stepper ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0; margin: 0 0 1rem; }
+.stepper button {
+  display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid var(--border); background: var(--surface, #fff);
+  border-radius: 999px; padding: 0.35rem 0.8rem; cursor: pointer; font: inherit; color: inherit;
+}
+.stepper button.current { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+.stepper .num { font-weight: 700; }
+.layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
+@media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+.step h2 { margin-top: 0; outline: none; }
+fieldset { border: none; padding: 0; margin: 1.25rem 0 0; }
+legend { font-weight: 600; margin-bottom: 0.4rem; }
+.checks { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin-bottom: 0.75rem; }
+.checks.docs { flex-direction: column; }
+.family-grid { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
+.family, .mode {
+  display: flex; gap: 0.6rem; align-items: center; border: 1px solid var(--border); border-radius: 10px;
+  padding: 0.7rem 0.8rem; cursor: pointer;
+}
+.mode { align-items: flex-start; margin-bottom: 0.5rem; }
+.family.selected, .mode.selected { border-color: var(--accent-strong); box-shadow: 0 0 0 1px var(--accent-strong); }
+.family .icon { font-size: 1.4rem; }
+.lang-row, .time-row { gap: 0.5rem; margin-bottom: 0.5rem; align-items: center; flex-wrap: wrap; }
+.lang-row select { max-width: 14rem; }
+.field.narrow { max-width: 16rem; margin-top: 1rem; }
+.nav-row { margin-top: 1.5rem; gap: 0.5rem; flex-wrap: wrap; }
+.recap { position: sticky; top: 1rem; }
+.recap h2 { margin-top: 0; font-size: 1.05rem; }
+.recap h3 { font-size: 0.95rem; margin: 1rem 0 0.4rem; }
+.recap dl { margin: 0; display: grid; gap: 0.15rem; font-size: 0.9rem; }
+.recap dt { color: var(--muted, #667); font-size: 0.8rem; margin-top: 0.4rem; }
+.recap dd { margin: 0; overflow-wrap: anywhere; }
+.prefill {
+  display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; justify-content: space-between;
+  border: 1px dashed var(--accent-strong); border-radius: 10px; padding: 0.6rem 0.8rem; margin-bottom: 1rem;
+}
+.prefill p { margin: 0; flex: 1 1 20rem; }
+.prefill.done { border-style: solid; background: var(--success-bg, #eef8f3); }
+.recap .exec { margin-bottom: 0.5rem; }

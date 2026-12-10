@@ -22,7 +22,8 @@ public final class JobDtos {
                               RemoteType remoteType, ContractType contractType, String sourceName, String canonicalUrl,
                               Instant publishedAt, boolean expired, VisaStatus visaStatus, Integer score,
                               Decision decision, boolean saved, boolean archived, UUID applicationId,
-                              ApplicationStatus applicationStatus) {}
+                              ApplicationStatus applicationStatus, OpportunityFamily family, Availability availability,
+                              Instant deadlineAt, Instant collectedAt, Instant lastVerifiedAt) {}
 
     public record MatchDto(int score, Decision decision, Eligibility eligibility, List<Criterion> criteria,
                            List<String> blockers, List<String> unknowns, String modelVersion, Instant computedAt) {
@@ -39,7 +40,8 @@ public final class JobDtos {
                             Instant publishedAt, boolean expired, VisaStatus visaStatus, Integer score,
                             Decision decision, boolean saved, boolean archived, UUID applicationId,
                             ApplicationStatus applicationStatus, String description, String recipientEmail,
-                            List<String> languageRequirements, MatchDto match) {}
+                            List<String> languageRequirements, MatchDto match, OpportunityFamily family,
+                            Availability availability, Instant deadlineAt, Instant collectedAt, Instant lastVerifiedAt) {}
 
     public record ImportRequest(
             @NotBlank @Size(max = 1000) String url,

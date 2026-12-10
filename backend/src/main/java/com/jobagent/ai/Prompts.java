@@ -30,7 +30,9 @@ public final class Prompts {
             company, concrete, professional and sober, without exaggeration or empty superlatives, signed with the \
             candidate's name. Email body: 60 to 120 words, mentions the attached CV and cover letter. CV highlights: a \
             3-line profile summary followed by 4 to 8 bullet points that select and reorder the candidate's confirmed \
-            facts by relevance to the offer. Plain text only, no Markdown.
+            facts by relevance to the offer, one bullet per line starting with "- ". Separate the paragraphs of the cover letter \
+            and of the email body with a blank line (two newline characters). Plain text only, no Markdown. Write "warnings" \
+            and "unknowns" in French, because the candidate reads them in a French interface.
             """.formatted(MISSING);
 
     private Prompts() {}

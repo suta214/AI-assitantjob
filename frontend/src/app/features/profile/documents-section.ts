@@ -14,15 +14,17 @@ const CV_MIME = ['application/pdf', 'application/vnd.openxmlformats-officedocume
 const OTHER_MIME = [...CV_MIME, 'image/png', 'image/jpeg'];
 
 /** Vérifie un fichier avant envoi (taille 10 Mo, extension / type MIME). Renvoie un message d'erreur ou null. */
+export const isCvType = (t: DocumentType) => t === 'CV' || t === 'CV_ACADEMIC';
+
 export function validateUpload(file: File, type: DocumentType): string | null {
   if (file.size > MAX_UPLOAD_BYTES) {
     return `Le fichier « ${file.name} » dépasse la taille maximale de 10 Mo (${formatSize(file.size)}).`;
   }
   const ext = file.name.toLowerCase().slice(file.name.lastIndexOf('.'));
-  const allowedExt = (type === 'CV' ? CV_ACCEPT : OTHER_ACCEPT).split(',');
-  const allowedMime = type === 'CV' ? CV_MIME : OTHER_MIME;
+  const allowedExt = (isCvType(type) ? CV_ACCEPT : OTHER_ACCEPT).split(',');
+  const allowedMime = isCvType(type) ? CV_MIME : OTHER_MIME;
   if (!allowedExt.includes(ext) || (file.type && !allowedMime.includes(file.type))) {
-    return type === 'CV'
+    return isCvType(type)
       ? 'Le CV doit être au format PDF ou DOCX.'
       : 'Formats acceptés : PDF, DOCX, PNG ou JPEG.';
   }
@@ -47,7 +49,7 @@ export function validateUpload(file: File, type: DocumentType): string | null {
           </div>
           <div class="field">
             <label for="doc-file">Fichier</label>
-            <span class="hint" id="doc-file-hint">{{ type() === 'CV' ? 'PDF ou DOCX' : 'PDF, DOCX, PNG ou JPEG' }}, 10 Mo maximum.</span>
+            <span class="hint" id="doc-file-hint">{{ isCv() ? 'PDF ou DOCX' : 'PDF, DOCX, PNG ou JPEG' }}, 10 Mo maximum.</span>
             <input #fileInput id="doc-file" type="file" [accept]="accept()" (change)="onFile(fileInput)"
               aria-describedby="doc-file-hint doc-file-err" [attr.aria-invalid]="fileError() ? true : null" />
             @if (fileError()) {
@@ -133,7 +135,8 @@ export class DocumentsSection implements OnInit {
   protected readonly deleting = signal(false);
   protected readonly toDelete = signal<DocumentFile | null>(null);
   protected readonly status = signal('');
-  protected readonly accept = computed(() => (this.type() === 'CV' ? CV_ACCEPT : OTHER_ACCEPT));
+  protected readonly isCv = computed(() => isCvType(this.type()));
+  protected readonly accept = computed(() => (this.isCv() ? CV_ACCEPT : OTHER_ACCEPT));
 
   ngOnInit(): void {
     this.reload();

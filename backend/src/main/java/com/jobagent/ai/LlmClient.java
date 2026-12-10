@@ -9,4 +9,9 @@ public interface LlmClient {
     boolean configured();
 
     LlmResult generate(GenerationInput input);
+
+    /** Conversation (assistant) avec sortie JSON contrainte. Non supportee par defaut : la passerelle bascule alors en mode guide. */
+    default ChatResult chat(String system, java.util.List<ChatTurn> turns, java.util.Map<String, Object> jsonSchema) {
+        throw new LlmException("Conversation non disponible avec " + provider());
+    }
 }

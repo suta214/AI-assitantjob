@@ -19,8 +19,15 @@ public interface JobOfferRepository extends JpaRepository<JobOffer, UUID> {
     @Query("select j from JobOffer j where j.canonicalUrl = :url and j.ownerUserId is null")
     List<JobOffer> findPublicByCanonicalUrl(String url);
 
+    /** Meme offre publiee sur deux sites : meme intitule et meme entreprise, collectee recemment. */
+    @Query("select j from JobOffer j where j.ownerUserId is null and lower(trim(j.title)) = :title and lower(trim(j.company)) = :company and j.collectedAt >= :since")
+    List<JobOffer> findPublicSameOffer(String title, String company, Instant since);
+
     @Query("select j from JobOffer j where j.ownerUserId is null and j.collectedAt >= :since and j.expired = false")
     List<JobOffer> findRecentPublic(Instant since);
+
+    @org.springframework.data.jpa.repository.Query("select j.id from JobOffer j where j.source.id = :sourceId and j.expired = false")
+    List<UUID> findOpenIdsBySource(@org.springframework.data.repository.query.Param("sourceId") UUID sourceId);
 
     @Modifying
     @Query("update JobOffer j set j.expired = true where j.expired = false and j.expiresAt is not null and j.expiresAt < :now")

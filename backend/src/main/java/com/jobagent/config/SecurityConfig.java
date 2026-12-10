@@ -33,7 +33,8 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, JwtService jwt, UserStatusChecker statusChecker,
-                                           AppProperties props, ObjectMapper mapper) throws Exception {
+                                           AppProperties props, ObjectMapper mapper,
+                                           @org.springframework.beans.factory.annotation.Value("${jobagent.security.auth-per-minute:10}") int authPerMinute) throws Exception {
         CookieCsrfTokenRepository csrfRepo = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfRepo.setCookieCustomizer(c -> c.secure(props.security().secureCookies()).sameSite("Lax").path("/"));
 
@@ -63,7 +64,7 @@ public class SecurityConfig {
                             writeProblem(mapper, res, HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Authentification requise"))
                     .accessDeniedHandler((req, res, ex) ->
                             writeProblem(mapper, res, HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN, "Acces refuse")))
-            .addFilterBefore(new RateLimitFilter(mapper, 10, 600), UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(new RateLimitFilter(mapper, authPerMinute, 600), UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new InternalTokenFilter(props.security().internalToken()), UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new JwtCookieFilter(jwt, statusChecker), UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)

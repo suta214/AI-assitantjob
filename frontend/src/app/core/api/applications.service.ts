@@ -2,6 +2,7 @@ import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  AgendaItem,
   ApplicationDetail,
   ApplicationListItem,
   ApplicationSearchParams,
@@ -75,6 +76,14 @@ export class ApplicationsService {
     return this.http.post<ApplicationDetail>(this.url(id, '/follow-up/send'), draft, {
       headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }),
     });
+  }
+
+  setInterview(id: string, at: string | null, note: string): Observable<ApplicationDetail> {
+    return this.http.put<ApplicationDetail>(this.url(id, '/interview'), { at, note });
+  }
+
+  agenda(): Observable<AgendaItem[]> {
+    return this.http.get<AgendaItem[]>('/api/agenda');
   }
 
   addMessage(id: string, body: ManualMessageRequest): Observable<Message> {

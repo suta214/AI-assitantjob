@@ -54,6 +54,14 @@ public final class Scorer {
         criteria.add(preferences(prefs, job, blockers));
 
         if (job.isExpired()) blockers.add("Offre expiree");
+        else if (job.getDeadlineAt() != null && job.getDeadlineAt().isBefore(java.time.Instant.now())) {
+            blockers.add("Date limite de candidature depassee");
+        } else if (job.getAvailability() == com.jobagent.job.Availability.CLOSED) {
+            blockers.add("Candidatures fermees selon la source");
+        } else if (job.getAvailability() == com.jobagent.job.Availability.TO_VERIFY && job.getFamily() != null
+                && job.getFamily() != com.jobagent.job.OpportunityFamily.JOB) {
+            unknowns.add("Ouverture des candidatures a verifier sur le site officiel");
+        }
 
         double total = criteria.stream().mapToDouble(c -> c.weight() * c.coefficient()).sum();
         int score = (int) Math.round(total);
@@ -163,6 +171,13 @@ public final class Scorer {
                 blockers, unknowns, determinant);
     }
 
+    /** Nom du pays en francais (ex. MA -> Maroc), ou le code s il est inconnu. */
+    static String countryName(String code) {
+        if (code == null) return "";
+        String n = new Locale("", code).getDisplayCountry(Locale.FRENCH);
+        return n == null || n.isBlank() || n.equalsIgnoreCase(code) ? code : n;
+    }
+
     // --- Visa et droit au travail (20) ---
     record VisaOutcome(Criterion criterion, List<String> blockers, List<String> unknowns, boolean determinantUnknown) {}
 
@@ -181,6 +196,13 @@ public final class Scorer {
                     "Pays du poste non identifie"), blockers, unknowns, true);
         }
         WorkAuthStatus auth = profile.workAuthorizationFor(country);
+        if (auth == WorkAuthStatus.UNKNOWN && country.equalsIgnoreCase(profile.country())) {
+            // Offre dans le pays de residence : aucun visa a demander. Le droit au travail est presume,
+            // sauf si le profil indique explicitement le contraire (entree NOT_AUTHORIZED, traitee plus bas).
+            return new VisaOutcome(Criterion.of("visa", "Visa et droit au travail", 20, 1, MET,
+                    "Offre dans votre pays de residence (" + countryName(country) + ") : pas de visa necessaire"),
+                    blockers, unknowns, false);
+        }
         if (auth == WorkAuthStatus.UNKNOWN && prefs.needsVisaSponsorship() && !country.equalsIgnoreCase(profile.country())) {
             auth = WorkAuthStatus.NOT_AUTHORIZED; // l'utilisatrice a declare avoir besoin d'un sponsoring hors de son pays
         }
@@ -191,27 +213,27 @@ public final class Scorer {
         };
         return switch (auth) {
             case AUTHORIZED -> new VisaOutcome(Criterion.of("visa", "Visa et droit au travail", 20, 1, MET,
-                    "Droit au travail confirme en " + country), blockers, unknowns, false);
+                    "Droit au travail confirme en " + countryName(country)), blockers, unknowns, false);
             case NOT_AUTHORIZED -> switch (visa) {
                 case CONFIRMED -> new VisaOutcome(Criterion.of("visa", "Visa et droit au travail", 20, 1, MET,
-                        "Pas de droit au travail en " + country + ", mais " + visaLabel), blockers, unknowns, false);
+                        "Pas de droit au travail en " + countryName(country) + ", mais " + visaLabel), blockers, unknowns, false);
                 case REFUSED -> {
-                    blockers.add("Visa incompatible : " + visaLabel + " et pas de droit au travail en " + country);
+                    blockers.add("Visa incompatible : " + visaLabel + " et pas de droit au travail en " + countryName(country));
                     yield new VisaOutcome(Criterion.of("visa", "Visa et droit au travail", 20, 0, MISSING,
-                            "Pas de droit au travail en " + country + " ; " + visaLabel), blockers, unknowns, false);
+                            "Pas de droit au travail en " + countryName(country) + " ; " + visaLabel), blockers, unknowns, false);
                 }
                 case UNKNOWN -> {
                     unknowns.add("Sponsoring de visa non mentionne : a verifier aupres du recruteur");
                     yield new VisaOutcome(Criterion.of("visa", "Visa et droit au travail", 20, 0.3, UNCERTAIN,
-                            "Pas de droit au travail en " + country + " ; " + visaLabel), blockers, unknowns, true);
+                            "Pas de droit au travail en " + countryName(country) + " ; " + visaLabel), blockers, unknowns, true);
                 }
             };
             case UNKNOWN -> {
-                unknowns.add("Droit au travail en " + country + " non renseigne dans le profil");
+                unknowns.add("Droit au travail en " + countryName(country) + " non renseigne dans le profil");
                 double coef = visa == VisaStatus.CONFIRMED ? 0.8 : visa == VisaStatus.UNKNOWN ? 0.4 : 0;
                 yield new VisaOutcome(Criterion.of("visa", "Visa et droit au travail", 20, coef,
                         visa == VisaStatus.REFUSED ? MISSING : UNCERTAIN,
-                        "Droit au travail en " + country + " inconnu ; " + visaLabel), blockers, unknowns, true);
+                        "Droit au travail en " + countryName(country) + " inconnu ; " + visaLabel), blockers, unknowns, true);
             }
         };
     }

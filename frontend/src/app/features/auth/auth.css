@@ -1,41 +1,43 @@
+/* Pages de connexion : panneau Majorelle à gauche (en haut sur mobile), formulaire à droite. */
 :host {
   display: flex;
+  flex-direction: column;
   min-height: 100vh;
+  background: var(--bg);
+}
+main {
+  flex: 1;
+  display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 2rem 1rem;
-  background: linear-gradient(180deg, var(--navy) 0, var(--navy) 14rem, var(--bg) 14rem);
+  padding: 2rem 1rem 3rem;
 }
 .auth-card {
   width: 100%;
-  max-width: 28rem;
-  background: #fff;
-  border-radius: var(--radius);
-  box-shadow: 0 8px 30px rgba(16, 24, 40, 0.15);
-  padding: 1.5rem;
+  max-width: 27rem;
 }
-.auth-brand {
-  display: block;
-  color: #fff;
-  text-align: center;
-  font-size: 1.5rem;
-  font-weight: 800;
+.auth-card h1 {
   margin-bottom: 1.25rem;
-}
-.auth-brand span {
-  color: #7fd8d9;
 }
 .auth-links {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  margin-top: 1rem;
-  font-size: 0.925rem;
+  gap: 0.4rem;
+  margin-top: 1.25rem;
+  font-size: 0.95rem;
 }
 .btn-block {
   width: 100%;
+  min-height: 2.9rem;
+  margin-top: 0.5rem;
 }
-main {
-  width: 100%;
-  max-width: 28rem;
+@media (min-width: 900px) {
+  :host {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+  main {
+    align-items: center;
+    padding: 3rem;
+  }
 }

@@ -1,15 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { AuthAside } from './auth-aside';
 import { AuthService } from '../../core/api/auth.service';
 
 @Component({
   selector: 'app-forgot-password',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AuthAside],
   styleUrl: './auth.css',
   template: `
+    <app-auth-aside />
     <main>
-      <p class="auth-brand" aria-hidden="true">JobAgent <span>AI</span></p>
       <div class="auth-card">
         <h1>Mot de passe oublié</h1>
         <div aria-live="polite">

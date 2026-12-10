@@ -34,4 +34,22 @@ class FactCheckerTest {
         var r = FactChecker.check("Disponible le " + Prompts.MISSING, null, null, null, List.of(), vide, null);
         assertThat(r.violations()).isNotEmpty();
     }
+
+    @Test
+    void citerLeTitreDeLOffreNEstPasUneAffirmation() {
+        var cite = FactChecker.check("Je postule au poste de Developpeur Java.", null, null, null, List.of(), vide, "MA", "Developpeur Java");
+        assertThat(cite.violations()).isEmpty();
+        var affirme = FactChecker.check("Je maitrise Java. Poste : Developpeur Java", null, null, null, List.of(), vide, "MA", "Developpeur Java");
+        assertThat(affirme.violations()).anyMatch(v -> v.contains("Java"));
+    }
+
+    @Test
+    void leTitreDuProfilEstUnFaitValide() {
+        ProfileData e = ProfileData.empty();
+        ProfileData p = new ProfileData(e.fullName(), "Developpeuse Full Stack Java / Angular", e.email(), e.phone(), e.city(), e.country(),
+                e.summary(), e.skills(), e.languages(), e.experiences(), e.education(), e.experienceYears(), e.experienceStatus(),
+                e.availability(), e.mobility(), e.workAuthorizations(), e.salaryExpectation(), e.updatedAt());
+        var r = FactChecker.check("En tant que Developpeuse Full Stack Java / Angular, je postule.", null, null, null, List.of(), p, "MA");
+        assertThat(r.violations()).isEmpty();
+    }
 }

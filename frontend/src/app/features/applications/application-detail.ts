@@ -76,6 +76,8 @@ export class ApplicationDetailPage implements OnInit {
   protected readonly confirmSaveOpen = signal(false);
   protected readonly confirmRegenOpen = signal(false);
   protected notes = '';
+  protected interviewLocal = '';
+  protected interviewNote = '';
   protected correction: { status: ApplicationStatus; note: string } = { status: 'CLOSED', note: '' };
 
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
@@ -160,6 +162,8 @@ export class ApplicationDetailPage implements OnInit {
       this.dirty.set(false);
     }
     this.notes = a.notes ?? '';
+    this.interviewLocal = a.interviewAt ? toLocalInput(a.interviewAt) : '';
+    this.interviewNote = a.interviewNote ?? '';
     if (previous && previous.status !== a.status) {
       this.liveStatus.set(`Statut du dossier : ${APPLICATION_STATUS_LABELS[a.status]}.`);
     }
@@ -290,6 +294,21 @@ export class ApplicationDetailPage implements OnInit {
     });
   }
 
+  protected saveInterview(clear = false): void {
+    const a = this.app();
+    if (!a) return;
+    const at = clear || !this.interviewLocal ? null : new Date(this.interviewLocal).toISOString();
+    this.busy.set('interview');
+    this.api.setInterview(a.id, at, clear ? '' : this.interviewNote).subscribe({
+      next: (updated) => {
+        this.busy.set('');
+        this.apply(updated);
+        this.toasts.success(at ? 'Entretien enregistré : il apparaît dans vos échéances' : 'Entretien retiré');
+      },
+      error: () => this.busy.set(''),
+    });
+  }
+
   protected saveNotes(): void {
     const a = this.app();
     if (!a) return;
@@ -324,7 +343,34 @@ export class ApplicationDetailPage implements OnInit {
     if (a) this.load(a.id, true);
   }
 
+  private static readonly ACTIONS: Record<string, string> = {
+    APPLICATION_CREATED: 'Dossier créé',
+    APPLICATION_GENERATED: 'Dossier rédigé',
+    APPLICATION_GENERATION_FAILED: 'Rédaction impossible',
+    APPLICATION_EDITED: 'Dossier modifié',
+    APPLICATION_APPROVED: 'Dossier approuvé',
+    APPLICATION_SENT: 'Candidature envoyée',
+    APPLICATION_SEND_FAILED: 'Envoi échoué',
+    APPLICATION_SEND_UNCERTAIN: 'Envoi à vérifier',
+    APPLICATION_FOLLOW_UP_SENT: 'Relance envoyée',
+    APPLICATION_MESSAGE_RECEIVED: 'Réponse reçue',
+    APPLICATION_INTERVIEW_SET: 'Entretien planifié',
+    APPLICATION_VERIFIED: 'Envoi vérifié',
+    APPLICATION_STATUS_CHANGED: 'Statut modifié',
+  };
+
+  protected actionLabel(action: string): string {
+    return ApplicationDetailPage.ACTIONS[action] ?? action;
+  }
+
   protected statusLabel(s: ApplicationStatus | '' | null): string {
     return s ? (APPLICATION_STATUS_LABELS[s] ?? s) : '—';
   }
+}
+
+/** ISO (UTC) -> valeur d'un champ datetime-local dans le fuseau du navigateur. */
+function toLocalInput(iso: string): string {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }

@@ -10,7 +10,10 @@ import {
   WORK_AUTH_LABELS,
 } from '../../core/labels';
 import { Language, Profile, SkillLevel, WorkAuthStatus } from '../../core/models';
-import { ChipsInput } from '../../shared/chips-input';
+import { CountryMultiPicker } from '../../shared/country-multi-picker';
+import { CityInput } from '../../shared/city-input';
+import { CountryPicker } from '../../shared/country-picker';
+import { PhoneInput } from '../../shared/phone-input';
 import { FactStatusToggle } from '../../shared/fact-status';
 
 /**
@@ -19,7 +22,7 @@ import { FactStatusToggle } from '../../shared/fact-status';
  */
 @Component({
   selector: 'app-profile-form',
-  imports: [FormsModule, ChipsInput, FactStatusToggle],
+  imports: [FormsModule, CountryMultiPicker, FactStatusToggle, CountryPicker, PhoneInput, CityInput],
   templateUrl: './profile-form.html',
   styles: `
     .item-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
@@ -31,7 +34,6 @@ export class ProfileForm {
   readonly profile = input.required<Profile>();
 
   protected readonly countries = COMMON_COUNTRIES;
-  protected readonly countrySuggestions = COMMON_COUNTRIES.map((c) => ({ value: c.code, label: c.name }));
   protected readonly currencies = CURRENCIES;
   protected readonly skillLevels = Object.entries(SKILL_LEVEL_LABELS) as [SkillLevel, string][];
   protected readonly languageLevels = LANGUAGE_LEVELS;

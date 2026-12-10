@@ -5,6 +5,8 @@ import { SOURCE_TYPE_LABELS } from '../../core/labels';
 import { Connectors, Source } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { Dialog } from '../../shared/dialog';
+import { AiCard } from './ai-card';
+import { SourcesCard } from './sources-card';
 
 /** Seules les URL https sont suivies pour la redirection OAuth. */
 export function isSafeAuthorizeUrl(url: string | null | undefined): boolean {
@@ -18,7 +20,7 @@ export function isSafeAuthorizeUrl(url: string | null | undefined): boolean {
 
 @Component({
   selector: 'app-connectors-tab',
-  imports: [DatePipe, Dialog],
+  imports: [DatePipe, Dialog, SourcesCard, AiCard],
   template: `
     @if (connectors(); as c) {
       @if (c.mailMode === 'DRY_RUN') {
@@ -31,7 +33,7 @@ export function isSafeAuthorizeUrl(url: string | null | undefined): boolean {
       <section class="card" aria-labelledby="gmail-title">
         <h2 id="gmail-title">Gmail</h2>
         @if (!c.gmail.available) {
-          <p class="muted">Le connecteur Gmail n'est pas configuré sur ce serveur.</p>
+          <p class="muted">Envoi réel désactivé : l'application est en mode test. Pour envoyer depuis votre Gmail, suivez le guide <code>docs/guide-gmail.md</code> du projet.</p>
         } @else if (c.gmail.connected) {
           <p>
             Connecté en tant que <strong>{{ c.gmail.email }}</strong>
@@ -45,7 +47,7 @@ export function isSafeAuthorizeUrl(url: string | null | undefined): boolean {
               <span class="badge badge-success">autorisée</span>
             } @else {
               <span class="badge badge-neutral">non autorisée</span>
-              <span class="muted">(activez le consentement « Lecture de ma boîte Gmail » dans Confidentialité)</span>
+              <span class="muted">(activez le consentement « Lecture de ma boîte Gmail » dans l’onglet « Compte et confidentialité »)</span>
             }
           </p>
           <button type="button" class="btn btn-danger" (click)="disconnectOpen.set(true)" [disabled]="busy()">Déconnecter Gmail</button>
@@ -60,59 +62,15 @@ export function isSafeAuthorizeUrl(url: string | null | undefined): boolean {
         }
       </section>
 
-      <section class="card" aria-labelledby="llm-title">
-        <h2 id="llm-title">Modèle d'IA</h2>
-        <dl class="meta">
-          <dt>Fournisseur</dt>
-          <dd>{{ c.llm.provider || '—' }}</dd>
-          <dt>Modèle</dt>
-          <dd>{{ c.llm.model || '—' }}</dd>
-          <dt>État</dt>
-          <dd>
-            @if (c.llm.configured) {
-              <span class="badge badge-success">Configuré</span>
-            } @else {
-              <span class="badge badge-danger">Non configuré</span>
-            }
-          </dd>
-        </dl>
-      </section>
+      <app-ai-card />
     } @else {
       <p class="card empty">Chargement…</p>
     }
 
-    <section class="card" aria-labelledby="src-title">
-      <h2 id="src-title">Sources d'offres</h2>
-      <div class="table-wrap">
-        <table class="responsive">
-          <thead>
-            <tr>
-              <th scope="col">Nom</th>
-              <th scope="col">Type</th>
-              <th scope="col">Active</th>
-              <th scope="col">Dernière synchro</th>
-              <th scope="col">Conditions d'utilisation</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (s of sources(); track s.id) {
-              <tr>
-                <td data-label="Nom">{{ s.name }}</td>
-                <td data-label="Type">{{ typeLabels[s.type] ?? s.type }}</td>
-                <td data-label="Active">{{ s.enabled ? 'Oui' : 'Non' }}</td>
-                <td data-label="Dernière synchro">{{ s.lastSync ? (s.lastSync | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
-                <td data-label="Conditions d'utilisation">{{ s.termsNote ?? '' }}</td>
-              </tr>
-            } @empty {
-              <tr><td colspan="5" class="empty">Aucune source.</td></tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <app-sources-card />
 
     <app-dialog heading="Déconnecter Gmail" [open]="disconnectOpen()" (closed)="disconnectOpen.set(false)">
-      <p>L'accès de JobAgent AI à votre compte Gmail sera révoqué. Les envois et le suivi des réponses ne seront plus possibles.</p>
+      <p>L'accès de OpportunityAI à votre compte Gmail sera révoqué. Les envois et le suivi des réponses ne seront plus possibles.</p>
       <div class="row end">
         <button type="button" class="btn" (click)="disconnectOpen.set(false)">Annuler</button>
         <button type="button" class="btn btn-danger" (click)="disconnect()">Déconnecter</button>

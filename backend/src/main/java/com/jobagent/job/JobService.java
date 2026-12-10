@@ -44,14 +44,14 @@ public class JobService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<JobDtos.JobListItem> search(UUID userId, String q, String country, Integer minScore,
+    public PageResponse<JobDtos.JobListItem> search(UUID userId, String q, String country, OpportunityFamily family, Integer minScore,
                                                     VisaStatus visa, Decision decision, Boolean saved,
                                                     boolean includeExpired, String sort, Integer page, Integer size) {
         Sort order = "date".equals(sort) ? Sort.by(Sort.Direction.DESC, "createdAt")
                 : Sort.by(Sort.Direction.DESC, "score").and(Sort.by(Sort.Direction.DESC, "createdAt"));
         String like = Text.isBlank(q) ? null : "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
         boolean includeArchived = decision == Decision.ARCHIVE || Boolean.TRUE.equals(saved);
-        Page<Match> result = matches.search(userId, like, Text.isBlank(country) ? null : country, minScore, visa,
+        Page<Match> result = matches.search(userId, like, Text.isBlank(country) ? null : country, family, minScore, visa,
                 decision, saved, includeExpired, includeArchived,
                 PageRequest.of(page == null ? 0 : Math.max(0, page), PageResponse.clampSize(size), order));
         Map<UUID, JobOffer> byId = jobs.findAllById(result.getContent().stream().map(Match::getJobId).toList())
@@ -62,7 +62,7 @@ public class JobService {
 
     @Transactional(readOnly = true)
     public List<JobDtos.JobListItem> recent(UUID userId, int limit) {
-        return search(userId, null, null, null, null, null, null, false, "date", 0, limit).content();
+        return search(userId, null, null, null, null, null, null, null, false, "date", 0, limit).content();
     }
 
     @Transactional(readOnly = true)
@@ -130,7 +130,8 @@ public class JobService {
                 j.getRemoteType(), j.getContractType(), j.getSource().getName(), j.getCanonicalUrl(), j.getPublishedAt(),
                 j.isExpired(), j.getVisaStatus(), m == null ? null : m.getScore(), m == null ? null : m.getDecision(),
                 m != null && m.isSaved(), m != null && m.isArchived(), a == null ? null : a.getId(),
-                a == null ? null : a.getStatus());
+                a == null ? null : a.getStatus(), j.getFamily(), j.getAvailability(), j.getDeadlineAt(), j.getCollectedAt(),
+                j.getLastVerifiedAt());
     }
 
     public static JobDtos.JobDetail detail(JobOffer j, Match m, Application a) {
@@ -139,6 +140,7 @@ public class JobService {
                 j.isExpired(), j.getVisaStatus(), m == null ? null : m.getScore(), m == null ? null : m.getDecision(),
                 m != null && m.isSaved(), m != null && m.isArchived(), a == null ? null : a.getId(),
                 a == null ? null : a.getStatus(), j.getDescription(), j.getRecipientEmail(),
-                JobDtos.describe(j.getLanguageRequirements()), JobDtos.MatchDto.of(m));
+                JobDtos.describe(j.getLanguageRequirements()), JobDtos.MatchDto.of(m), j.getFamily(), j.getAvailability(),
+                j.getDeadlineAt(), j.getCollectedAt(), j.getLastVerifiedAt());
     }
 }

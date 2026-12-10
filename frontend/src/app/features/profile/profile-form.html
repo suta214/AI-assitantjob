@@ -17,16 +17,15 @@
     </div>
     <div class="field">
       <label for="pf-phone">Téléphone</label>
-      <input id="pf-phone" type="tel" [(ngModel)]="p.phone" autocomplete="tel" />
+      <app-phone-input inputId="pf-phone" [(value)]="p.phone" [defaultCountry]="p.country" />
     </div>
     <div class="field">
       <label for="pf-city">Ville</label>
-      <input id="pf-city" type="text" [(ngModel)]="p.city" autocomplete="address-level2" />
+      <app-city-input inputId="pf-city" [(value)]="p.city" [country]="p.country" />
     </div>
     <div class="field">
-      <label for="pf-country">Pays de résidence (code ISO)</label>
-      <input id="pf-country" type="text" list="pf-countries" maxlength="2" [ngModel]="p.country"
-        (ngModelChange)="p.country = upper($event)" />
+      <label for="pf-country">Pays de résidence</label>
+      <app-country-picker inputId="pf-country" [(value)]="p.country" />
     </div>
     <div class="field full">
       <label for="pf-summary">Résumé</label>
@@ -34,15 +33,10 @@
     </div>
   </div>
 </fieldset>
-<datalist id="pf-countries">
-  @for (c of countries; track c.code) {
-    <option [value]="c.code">{{ c.name }}</option>
-  }
-</datalist>
 
 <p class="alert alert-info section-intro">
   Seuls les éléments marqués <strong>Confirmé</strong> sont utilisés par l'IA pour rédiger vos candidatures.
-  Marquez <strong>Inconnu</strong> tout ce que vous n'êtes pas certaine ou certain de pouvoir affirmer.
+  Marquez <strong>À vérifier</strong> tout ce que vous n'êtes pas certaine ou certain de pouvoir affirmer.
 </p>
 
 <fieldset>
@@ -217,9 +211,8 @@
     <div class="item-card">
       <div class="form-grid cols-3">
         <div class="field">
-          <label [for]="'wa-country-' + i">Pays (code ISO)</label>
-          <input [id]="'wa-country-' + i" type="text" list="pf-countries" maxlength="2"
-            [ngModel]="w.country" (ngModelChange)="w.country = upper($event)" />
+          <label [for]="'wa-country-' + i">Pays</label>
+          <app-country-picker [inputId]="'wa-country-' + i" [value]="w.country" (valueChange)="w.country = $event ?? ''" />
         </div>
         <div class="field">
           <label [for]="'wa-status-' + i">Autorisation</label>
@@ -281,14 +274,11 @@
 
 <fieldset>
   <legend>Mobilité</legend>
-  <app-chips-input
+  <app-country-multi-picker
+    inputId="pf-mobility"
     label="Pays où vous êtes prête ou prêt à travailler"
-    hint="Codes ISO à deux lettres (ex. DE, FR)."
+    hint="Tapez le nom d'un pays (ex. Allemagne) et choisissez-le ; ajoutez-en autant que vous voulez."
     [(values)]="p.mobility.countries"
-    [suggestions]="countrySuggestions"
-    transform="upper"
-    pattern="^[A-Z]{2}$"
-    patternMessage="Code pays ISO à deux lettres attendu"
   />
   <div class="row">
     <span class="check">
