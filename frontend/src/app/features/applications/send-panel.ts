@@ -3,6 +3,7 @@ import { ApplicationsService } from '../../core/api/applications.service';
 import { errorMessage } from '../../core/http/error.interceptor';
 import { ApplicationDetail } from '../../core/models';
 import { uuid } from '../../core/util';
+import { safeExternalUrl } from '../../shared/external-url';
 
 /**
  * Panneau d'envoi d'un dossier approuvé.
@@ -15,6 +16,21 @@ import { uuid } from '../../core/util';
     @let a = application();
     <section class="card send" aria-labelledby="send-title">
       <h2 id="send-title">Envoi de la candidature</h2>
+      @if (!a.recipient) {
+        <div class="alert alert-info">
+          <p><strong>Cette offre se postule sur le site de l'annonce</strong> : elle n'indique pas d'adresse e-mail.
+            Votre dossier est prêt : ouvrez l'annonce, postulez avec votre CV et la lettre ci-dessous, puis revenez
+            confirmer. Si vous connaissez l'e-mail du recruteur, indiquez-le dans « Destinataire » pour envoyer par e-mail.</p>
+          <div class="row">
+            @if (link(a); as u) {
+              <a class="btn btn-primary" [href]="u" target="_blank" rel="noopener noreferrer nofollow">
+                Ouvrir l'annonce pour postuler ↗<span class="visually-hidden"> (nouvel onglet)</span>
+              </a>
+            }
+            <button type="button" class="btn" (click)="markApplied()" [disabled]="inFlight()">J'ai postulé sur le site</button>
+          </div>
+        </div>
+      }
       <p>Vérifiez une dernière fois le récapitulatif ci-dessous avant l'envoi.</p>
       <dl class="meta">
         <dt>Offre</dt>
@@ -50,10 +66,12 @@ import { uuid } from '../../core/util';
         }
       </div>
       <div class="row end">
+        @if (a.recipient) {
         <button type="button" class="btn btn-primary" (click)="send()" [disabled]="inFlight() || !a.recipient"
           [attr.aria-busy]="inFlight()">
           {{ error() ? "Réessayer l'envoi" : 'Envoyer' }}
         </button>
+        }
       </div>
     </section>
   `,
@@ -72,6 +90,27 @@ export class SendPanel {
   readonly idempotencyKey = uuid();
   readonly inFlight = signal(false);
   readonly error = signal('');
+
+  protected link(a: ApplicationDetail): string | null {
+    return safeExternalUrl(a.job.canonicalUrl);
+  }
+
+  /** Candidature faite par l'utilisatrice sur le site de l'annonce : statut « Envoyée » avec une trace dans l historique. */
+  markApplied(): void {
+    if (this.inFlight()) return;
+    this.inFlight.set(true);
+    this.error.set("");
+    this.api.correctStatus(this.application().id, "SENT", "Candidature déposée sur le site de l'annonce").subscribe({
+      next: (detail) => {
+        this.inFlight.set(false);
+        this.sent.emit(detail);
+      },
+      error: (err: unknown) => {
+        this.inFlight.set(false);
+        this.error.set(errorMessage(err));
+      },
+    });
+  }
 
   send(): void {
     if (this.inFlight()) return;

@@ -120,6 +120,11 @@
             }
           </div>
           <div class="row">
+            @if (safeUrl(j.canonicalUrl); as u) {
+              <a class="btn btn-sm" [href]="u" target="_blank" rel="noopener noreferrer nofollow">
+                Voir l'annonce ↗<span class="visually-hidden"> : {{ j.title }} (nouvel onglet)</span>
+              </a>
+            }
             @if (j.applicationId) {
               <a class="btn btn-sm" [routerLink]="['/applications', j.applicationId]">
                 Dossier : {{ j.applicationStatus ? statusLabels[j.applicationStatus] : 'voir' }}

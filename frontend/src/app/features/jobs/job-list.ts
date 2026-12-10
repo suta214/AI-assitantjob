@@ -19,6 +19,7 @@ import { ToastService } from '../../core/toast.service';
 import { Pager } from '../../shared/pager';
 import { ScoreBadge } from '../../shared/score-badge';
 import { VisaBadge } from '../../shared/visa-badge';
+import { safeExternalUrl } from '../../shared/external-url';
 import { ImportJobDialog } from './import-job-dialog';
 
 interface JobFilters {
@@ -78,6 +79,7 @@ export function filtersFromParams(map: ParamMap): { filters: JobFilters; page: n
   `,
 })
 export class JobListPage implements OnInit {
+  protected readonly safeUrl = safeExternalUrl;
   protected readonly familyShort = FAMILY_SHORT;
   protected readonly familyIcons = FAMILY_ICONS;
   protected readonly families = Object.keys(FAMILY_SHORT) as OpportunityFamily[];

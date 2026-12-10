@@ -30,6 +30,7 @@ import { StatusBadge } from '../../shared/status-badge';
 import { FollowUpPanel } from './follow-up-panel';
 import { MessagesPanel } from './messages-panel';
 import { SendPanel } from './send-panel';
+import { safeExternalUrl } from '../../shared/external-url';
 
 const POLL_MS = 2000;
 const TRANSIENT: ApplicationStatus[] = ['GENERATING', 'SENDING'];
@@ -88,6 +89,7 @@ export class ApplicationDetailPage implements OnInit {
   protected readonly confirmationShort = CONFIRMATION_SHORT_LABELS;
   protected readonly docTypeLabels = DOCUMENT_TYPE_LABELS;
   protected readonly country = countryName;
+  protected readonly safeUrl = safeExternalUrl;
 
   protected readonly transient = computed(() => TRANSIENT.includes(this.app()?.status as ApplicationStatus));
   protected readonly editable = computed(() => EDITABLE.includes(this.app()?.status as ApplicationStatus));

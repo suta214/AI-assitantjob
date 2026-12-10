@@ -20,15 +20,8 @@ import { ScoreBadge } from '../../shared/score-badge';
 import { VisaBadge } from '../../shared/visa-badge';
 
 /** N'autorise que les liens http(s) pour le lien source (le contenu des offres n'est pas fiable). */
-export function safeExternalUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
-  } catch {
-    return null;
-  }
-}
+export { safeExternalUrl } from "../../shared/external-url";
+import { safeExternalUrl } from "../../shared/external-url";
 
 @Component({
   selector: 'app-job-detail',

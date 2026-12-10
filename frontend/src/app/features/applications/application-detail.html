@@ -9,6 +9,9 @@
         <p class="muted">
           {{ a.company }} · {{ country(a.country) }} ·
           <a [routerLink]="['/jobs', a.jobId]">Voir l'offre</a>
+          @if (safeUrl(a.job.canonicalUrl); as u) {
+            · <a [href]="u" target="_blank" rel="noopener noreferrer nofollow">Annonce d'origine ↗<span class="visually-hidden"> (nouvel onglet)</span></a>
+          }
         </p>
       </div>
       <div class="row">

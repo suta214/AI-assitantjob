@@ -28,6 +28,11 @@
         <button type="button" class="btn" (click)="toggleArchived()" [disabled]="!!busy()" [attr.aria-pressed]="j.archived">
           {{ j.archived ? 'Désarchiver' : 'Archiver' }}
         </button>
+        @if (sourceUrl(); as url) {
+          <a class="btn" [href]="url" target="_blank" rel="noopener noreferrer nofollow">
+            Ouvrir l'annonce ↗<span class="visually-hidden"> (nouvel onglet)</span>
+          </a>
+        }
         <span class="spacer"></span>
         @if (j.applicationId) {
           <a class="btn btn-primary" [routerLink]="['/applications', j.applicationId]">
